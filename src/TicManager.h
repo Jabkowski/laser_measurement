@@ -187,7 +187,6 @@ public:
         if (m_state == STATE_CONTINUOUS) {
             // Update active target position by step and issue new command
             m_activeTarget+= m_continuousStep;
-             Serial.println("TicManager: continuous step ++");
         }
     }
     void setLimits(int32_t minPos, int32_t maxPos) {
@@ -211,6 +210,10 @@ public:
             m_state = STATE_RUNNING;
             Serial.println("TicManager: continuous end requested, returning to start position");
         }
+    }
+
+    bool isContinuous() const {
+        return m_state == STATE_CONTINUOUS;
     }
 private:
     // Internal constants

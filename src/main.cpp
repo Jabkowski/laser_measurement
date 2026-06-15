@@ -33,10 +33,11 @@ const uint8_t CMD_LASER_OFF[] = {0xAA,0x00,0x01,0xBE,0x00,0x01,0x00,0x00,0xC0};
 const uint8_t CMD_QUICK[]     = {0xAA,0x00,0x00,0x22,0x00,0x01,0x00,0x00,0x23};
 const uint8_t CMD_READ_RES[]  = {0xAA,0x80,0x00,0x22,0xA2};
 const uint8_t CMD_CONTINUOUS[] = {0xAA,0x00,0x00,0x21,0x00,0x01,0x00,0x00,0x22}; // Continuous mode
-
 // --- State ---
 float lastMeters = NAN;
-
+int loop_count = 0; // count up to max 360degree continuous rotation, then reset to 0 (enc ~4096 per rev)
+long start_continuous = 0; // timestamp when continuous mode started, used to track timeouts
+uint32_t prev_time_read_dist = 0;
 // --- Encoder ---
 ESP32Encoder encoder;
 
@@ -58,6 +59,7 @@ bool readMeters(unsigned long ms){
   while(millis()-t0 < ms){
     while(LZR.available()){
       uint8_t x=LZR.read();
+      // Serial.print("x=0x"); Serial.print(x, HEX); Serial.print(" ");
       if(pos==0 && x!=0xAA) continue;
       f[pos++]=x; last=millis();
       if(pos==13){
@@ -65,7 +67,7 @@ bool readMeters(unsigned long ms){
           uint8_t func=f[3];
           if(func==0x20 || func==0x21 || func==0x22){
             lastMeters = bcd32(&f[6]) / 1000.0f;
-            Serial.println(lastMeters, 3);
+            Serial.print(lastMeters, 3);
             any = true;
           }
         }
@@ -96,6 +98,7 @@ void doContinuous(TicManager& ticManager){
   LZR.write(CMD_CONTINUOUS, sizeof(CMD_CONTINUOUS)); LZR.flush();
   Serial.println("CONTINUOUS MODE STARTED");
   ticManager.requestMove(REQUEST_CONTINUOUS, 1);
+  start_continuous = millis();
 }
 
 void doReset(){                                // R = "clear/reset"
@@ -121,7 +124,7 @@ void setup(){
   encoder.setCount(0);
 
   ticManager.begin();
-  ticManager.setLimits(-50,300); // example limits
+  ticManager.setLimits(-50,2200); // example limits
 
   Serial.println("\nM01 ready: Q=measure  L=laser ON  K=laser OFF  R=reset  C=continuous");
 }
@@ -141,19 +144,34 @@ void loop(){
   }
   // in case frames arrive (e.g., continuous mode activated externally)
   if(LZR.available()) {
-   bool is_measured = readMeters(200);
-   if(is_measured) {
-     ticManager.doStep();
-   }
+    bool is_measured = readMeters(100);
+    long newPos = encoder.getCount();
+    Serial.print(" Enc: ");
+    Serial.print(newPos);
+    uint32_t now = millis();
+    Serial.printf(" dt=%lu ms\n", now - prev_time_read_dist);
+    prev_time_read_dist = now;
+    // if(is_measured) {
+    ticManager.doStep();
+    loop_count++;
+    // }
   }
-
+  long diff_prev = millis() - prev_time_read_dist;
+  if(diff_prev >= 3500 && ticManager.isContinuous() && loop_count >= 10) {
+    // If we haven't received any frames for a while, but we are in continuous mode and have done some steps, it may be that the module finished continuous mode.
+    loop_count = 0;
+    Serial.print("Continuous mode timeout detected, dt=");
+    Serial.println(millis() - start_continuous);
+    LZR.write(CMD_CONTINUOUS, sizeof(CMD_CONTINUOUS)); LZR.flush();
+    start_continuous = millis();
+  }
   // --- Encoder position readout ---
-  static long lastPos = 0; // remember previous value to print only on change
-  long newPos = encoder.getCount();
-  if (newPos != lastPos) {
-    Serial.print("Encoder position: ");
-    Serial.println(newPos);
-    lastPos = newPos;
-  }
-  delay(50); // small delay to avoid flooding the serial output
+  // static long lastPos = 0; // remember previous value to print only on change
+  // long newPos = encoder.getCount();
+  // if (newPos != lastPos) {
+  //   Serial.print(" Enc: ");
+  //   Serial.println(newPos);
+  //   lastPos = newPos;
+  // }
+  delay(25); // small delay to avoid flooding the serial output
 }
