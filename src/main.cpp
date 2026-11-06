@@ -55,11 +55,13 @@ static inline uint32_t bcd32(const uint8_t* b){
 
 // Reads for 'ms' milliseconds and, if it finds a valid frame (13B), prints meters and returns true
 bool readMeters(unsigned long ms){
+   Serial.print("started readMeters: "); Serial.print(millis());
   uint8_t f[16]; int pos=0; unsigned long t0=millis(), last=0; bool any=false;
   while(millis()-t0 < ms){
+    Serial.print("while millis()"); Serial.println(millis());
     while(LZR.available()){
       uint8_t x=LZR.read();
-      // Serial.print("x=0x"); Serial.print(x, HEX); Serial.print(" ");
+      Serial.print("x=0x"); Serial.print(x, HEX); Serial.print(" ");
       if(pos==0 && x!=0xAA) continue;
       f[pos++]=x; last=millis();
       if(pos==13){
@@ -115,7 +117,7 @@ void setup(){
   Serial.begin(115200);
   enaHigh();
   LZR.begin(9600, SERIAL_8N1, PIN_RX, PIN_TX);
-
+  LZR.setTimeout(500);
   // Initialize encoder (A/B) with full quadrature decoding for highest precision
   // Ensure inputs have defined level: enable internal pull-ups on pins that support them
   pinMode(ENC_PIN_A, INPUT_PULLUP);
@@ -144,7 +146,7 @@ void loop(){
   }
   // in case frames arrive (e.g., continuous mode activated externally)
   if(LZR.available()) {
-    bool is_measured = readMeters(100);
+    bool is_measured = readMeters(10);
     long newPos = encoder.getCount();
     Serial.print(" Enc: ");
     Serial.print(newPos);
