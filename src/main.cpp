@@ -1,28 +1,16 @@
-// =====Laser ranger M01 (6 pins) – Minimal Q/L/K/R =====
-// SPDX-License-Identifier: MIT 
+// ===== Laser scanner PoC: M01 laser + Tic T825 stepper + HEDM-5500 encoder =====
+// Laser driver based on "Laser ranger M01 (6 pins) - Minimal Q/L/K/R"
+// SPDX-License-Identifier: MIT
 // Copyright (c) 2025 Andres Ros
-// ESP32 Wemos Lolin32
-// Laser ranging sensor 50m (Liancheng Electronics (Shenzhen) Co., Ltd. Store) AliExpress
-// LOLIN32/ESP32: Module TX (yellow) -> RX ESP32 (GPIO33)
-//                Module RX (green)  <- TX ESP32 (GPIO32)
-//                ENA -> GPIO5 (high), MIN->3V3, GND->GND
+// Laser ranging sensor M01 (Liancheng Electronics (Shenzhen) Co., Ltd. Store) AliExpress
+// Pins and other hardware constants: include/hw_config.h
 // L=Turn Laser ON, Q= quick reading, K= Turn Laser OFF, R= reset module
-// measurement in meters with two decimals
+// measurement in meters with three decimals
 
 #include <Arduino.h>
 #include "TicManager.h"
 #include <ESP32Encoder.h>
-
-// --- Pins (adjust if you use others) ---
-static const int PIN_RX  = 17;   // Module TXD -> RX ESP32
-static const int PIN_TX  = 16;   // Module RXD <- TX ESP32
-static const int PIN_ENA = 5;    // ENA (HIGH = active)
-
-// Encoder pins: use pins with internal pull-ups if you want to rely on internal resistors.
-// GPIO34..39 are input-only and do NOT support internal pull-ups on many ESP32 modules,
-// so prefer GPIO32/GPIO33 or provide external 10k pull-ups to 3.3V if you must use 34/35.
-static const int ENC_PIN_A = 34; // change if needed
-static const int ENC_PIN_B = 35; // change if needed
+#include "hw_config.h"
 
 // --- UART ---
 HardwareSerial LZR(2);
@@ -42,9 +30,14 @@ uint32_t prev_time_read_dist = 0;
 ESP32Encoder encoder;
 
 // --- Utilities ---
-static inline void enaHigh(){ pinMode(PIN_ENA,OUTPUT); digitalWrite(PIN_ENA,HIGH); }
-static inline void enaLow(){  pinMode(PIN_ENA,OUTPUT); digitalWrite(PIN_ENA,LOW);  }
+#if HAS_LASER_ENA
+static inline void enaHigh(){ pinMode(PIN_LASER_ENA,OUTPUT); digitalWrite(PIN_LASER_ENA,HIGH); }
+static inline void enaLow(){  pinMode(PIN_LASER_ENA,OUTPUT); digitalWrite(PIN_LASER_ENA,LOW);  }
 static inline void powerCycle(){ enaLow(); delay(120); enaHigh(); delay(400); }
+#else
+static inline void enaHigh(){}
+static inline void powerCycle(){ Serial.println("Laser power-cycle not available on this board"); }
+#endif
 
 static inline bool csumOK(const uint8_t* f,int n){
   if(n<3) return false; uint32_t s=0; for(int i=1;i<n-1;i++) s+=f[i]; return ((uint8_t)s)==f[n-1];
@@ -110,19 +103,19 @@ void doReset(){                                // R = "clear/reset"
   Serial.println("OK RESET");
 }
 
-TicManager ticManager(0x0F); // Replace 0x0F with your Tic I2C address if different
+TicManager ticManager(TIC_I2C_ADDR);
 
 // --- Setup / Loop ---
 void setup(){
-  Serial.begin(115200);
+  Serial.begin(SERIAL_BAUD);
   enaHigh();
-  LZR.begin(9600, SERIAL_8N1, PIN_RX, PIN_TX);
+  LZR.begin(LASER_BAUD, SERIAL_8N1, PIN_LASER_RX, PIN_LASER_TX);
   LZR.setTimeout(500);
   // Initialize encoder (A/B) with full quadrature decoding for highest precision
-  // Ensure inputs have defined level: enable internal pull-ups on pins that support them
-  pinMode(ENC_PIN_A, INPUT_PULLUP);
-  pinMode(ENC_PIN_B, INPUT_PULLUP);
-  encoder.attachFullQuad(ENC_PIN_A, ENC_PIN_B);
+  // Encoder outputs are driven through resistor dividers; GPIO34/35 have no internal pull-ups.
+  pinMode(PIN_ENC_A, INPUT);
+  pinMode(PIN_ENC_B, INPUT);
+  encoder.attachFullQuad(PIN_ENC_A, PIN_ENC_B);
   encoder.setCount(0);
 
   ticManager.begin();

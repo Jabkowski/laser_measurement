@@ -23,7 +23,7 @@ The scan plane is parallel to the back panel, so the beam sweeps the inner white
 
 ## Run log convention
 
-- One log file per run, named `data/raw/<date>_<experiment>_<run>.log`.
+- One log file per run. The monitor writes to `logs/`. After the run, copy the log to `data/raw/<date>_<experiment>_<run>.log`.
 - Before each run, write down the room temperature, the time since power-on (laser warm-up), and the firmware commit.
 - Do not edit raw logs. Analysis outputs go to `data/results/`.
 

@@ -3,6 +3,7 @@
 
 #include "Tic.h"
 #include <Wire.h>
+#include "hw_config.h"
 
 enum RequestType {
     REQUEST_NONE = 0,
@@ -21,8 +22,8 @@ public:
 
     // Initialize I2C and detect Tic on the bus. Safe to call in setup().
     void begin() {
-        Wire.begin(21, 22); // explicit SDA=21, SCL=22 for ESP32
-        Wire.setClock(400000);
+        Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+        Wire.setClock(I2C_CLOCK_HZ);
         delay(50);
 
         Serial.println("TicManager: Scanning I2C bus for devices...");

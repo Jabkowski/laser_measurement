@@ -1,0 +1,744 @@
+
+3.850 Enc: 0 dt=312 ms
+
+3.848 Enc: 0 dt=385 ms
+
+3.847 Enc: 0 dt=333 ms
+
+3.846 Enc: 0 dt=359 ms
+
+3.846 Enc: 1 dt=359 ms
+
+3.845 Enc: 1 dt=359 ms
+
+3.844 Enc: 4 dt=333 ms
+
+3.843 Enc: 6 dt=385 ms
+
+3.842 Enc: 7 dt=333 ms
+
+3.841 Enc: 7 dt=359 ms
+
+3.840 Enc: 9 dt=333 ms
+
+3.839 Enc: 10 dt=385 ms
+
+3.837 Enc: 11 dt=333 ms
+
+3.836 Enc: 14 dt=359 ms
+
+3.835 Enc: 15 dt=359 ms
+
+3.835 Enc: 15 dt=359 ms
+
+3.834 Enc: 16 dt=333 ms
+
+3.833 Enc: 17 dt=385 ms
+
+3.831 Enc: 18 dt=333 ms
+
+3.830 Enc: 20 dt=359 ms
+
+3.829 Enc: 20 dt=359 ms
+
+3.828 Enc: 22 dt=359 ms
+
+3.827 Enc: 24 dt=333 ms
+
+3.825 Enc: 26 dt=385 ms
+
+3.824 Enc: 27 dt=333 ms
+
+3.823 Enc: 27 dt=359 ms
+
+3.822 Enc: 30 dt=333 ms
+
+3.821 Enc: 31 dt=385 ms
+
+3.820 Enc: 32 dt=333 ms
+
+3.819 Enc: 33 dt=359 ms
+
+3.819 Enc: 35 dt=359 ms
+
+3.818 Enc: 35 dt=359 ms
+
+3.817 Enc: 36 dt=333 ms
+
+3.816 Enc: 37 dt=385 ms
+
+3.815 Enc: 38 dt=333 ms
+
+3.814 Enc: 40 dt=359 ms
+
+3.813 Enc: 40 dt=333 ms
+
+3.813 Enc: 41 dt=385 ms
+
+3.812 Enc: 44 dt=333 ms
+
+3.811 Enc: 47 dt=359 ms
+
+3.809 Enc: 47 dt=359 ms
+
+3.809 Enc: 47 dt=359 ms
+
+3.808 Enc: 50 dt=333 ms
+
+3.807 Enc: 51 dt=385 ms
+
+3.807 Enc: 52 dt=333 ms
+
+3.806 Enc: 53 dt=359 ms
+
+3.805 Enc: 55 dt=359 ms
+
+3.804 Enc: 56 dt=359 ms
+
+3.804 Enc: 57 dt=333 ms
+
+3.803 Enc: 57 dt=385 ms
+
+3.802 Enc: 58 dt=333 ms
+
+3.802 Enc: 59 dt=359 ms
+
+3.801 Enc: 61 dt=333 ms
+
+3.800 Enc: 62 dt=385 ms
+
+3.800 Enc: 65 dt=333 ms
+
+3.799 Enc: 67 dt=359 ms
+
+3.798 Enc: 67 dt=359 ms
+
+3.798 Enc: 67 dt=359 ms
+
+3.797 Enc: 70 dt=333 ms
+
+3.796 Enc: 72 dt=385 ms
+
+3.796 Enc: 72 dt=333 ms
+
+3.796 Enc: 74 dt=359 ms
+
+3.795 Enc: 74 dt=333 ms
+
+3.795 Enc: 75 dt=385 ms
+
+3.794 Enc: 76 dt=333 ms
+
+3.794 Enc: 77 dt=359 ms
+
+3.794 Enc: 77 dt=359 ms
+
+3.793 Enc: 79 dt=359 ms
+
+3.793 Enc: 80 dt=333 ms
+
+3.793 Enc: 82 dt=385 ms
+
+3.792 Enc: 83 dt=333 ms
+
+3.792 Enc: 86 dt=359 ms
+
+3.792 Enc: 86 dt=333 ms
+
+3.792 Enc: 87 dt=385 ms
+
+3.791 Enc: 89 dt=333 ms
+
+3.791 Enc: 90 dt=359 ms
+
+3.791 Enc: 91 dt=359 ms
+
+3.790 Enc: 93 dt=359 ms
+
+3.790 Enc: 94 dt=333 ms
+
+3.790 Enc: 95 dt=385 ms
+
+3.790 Enc: 96 dt=333 ms
+
+3.790 Enc: 97 dt=359 ms
+
+3.790 Enc: 98 dt=359 ms
+
+3.789 Enc: 99 dt=359 ms
+
+3.789 Enc: 100 dt=333 ms
+
+3.789 Enc: 102 dt=385 ms
+
+3.789 Enc: 104 dt=333 ms
+
+3.789 Enc: 105 dt=359 ms
+
+3.789 Enc: 106 dt=333 ms
+
+3.788 Enc: 106 dt=385 ms
+
+3.788 Enc: 109 dt=333 ms
+
+3.788 Enc: 110 dt=359 ms
+
+3.788 Enc: 111 dt=359 ms
+
+3.789 Enc: 113 dt=359 ms
+
+3.789 Enc: 114 dt=333 ms
+
+3.788 Enc: 115 dt=385 ms
+
+3.788 Enc: 116 dt=333 ms
+
+3.788 Enc: 117 dt=359 ms
+
+3.788 Enc: 117 dt=333 ms
+
+3.788 Enc: 119 dt=385 ms
+
+3.788 Enc: 120 dt=333 ms
+
+3.787 Enc: 121 dt=359 ms
+
+3.787 Enc: 124 dt=359 ms
+
+3.787 Enc: 126 dt=359 ms
+
+3.788 Enc: 127 dt=333 ms
+
+3.788 Enc: 127 dt=385 ms
+
+3.788 Enc: 130 dt=333 ms
+
+3.789 Enc: 131 dt=359 ms
+
+3.789 Enc: 131 dt=333 ms
+
+3.789 Enc: 133 dt=385 ms
+
+3.789 Enc: 134 dt=333 ms
+
+3.790 Enc: 135 dt=359 ms
+
+3.790 Enc: 136 dt=359 ms
+
+3.790 Enc: 137 dt=359 ms
+
+3.791 Enc: 138 dt=333 ms
+
+3.791 Enc: 139 dt=385 ms
+
+3.791 Enc: 140 dt=333 ms
+
+3.791 Enc: 142 dt=359 ms
+
+3.792 Enc: 144 dt=333 ms
+
+3.792 Enc: 145 dt=385 ms
+
+3.792 Enc: 146 dt=333 ms
+
+3.793 Enc: 146 dt=359 ms
+
+3.793 Enc: 149 dt=359 ms
+
+3.794 Enc: 150 dt=359 ms
+
+3.794 Enc: 151 dt=333 ms
+
+3.795 Enc: 153 dt=385 ms
+
+3.795 Enc: 154 dt=333 ms
+
+3.796 Enc: 154 dt=359 ms
+
+3.796 Enc: 155 dt=333 ms
+
+3.797 Enc: 156 dt=385 ms
+
+3.798 Enc: 157 dt=333 ms
+
+3.798 Enc: 158 dt=359 ms
+
+3.799 Enc: 159 dt=359 ms
+
+3.799 Enc: 160 dt=359 ms
+
+3.800 Enc: 163 dt=333 ms
+
+3.800 Enc: 165 dt=385 ms
+
+3.801 Enc: 165 dt=333 ms
+
+3.801 Enc: 166 dt=359 ms
+
+3.802 Enc: 169 dt=333 ms
+
+3.803 Enc: 170 dt=385 ms
+
+3.803 Enc: 170 dt=333 ms
+
+3.804 Enc: 173 dt=385 ms
+
+3.805 Enc: 174 dt=333 ms
+
+3.805 Enc: 174 dt=359 ms
+
+3.806 Enc: 175 dt=333 ms
+
+3.807 Enc: 176 dt=385 ms
+
+3.808 Enc: 176 dt=333 ms
+
+3.808 Enc: 178 dt=359 ms
+
+3.809 Enc: 179 dt=359 ms
+
+3.810 Enc: 181 dt=359 ms
+
+3.811 Enc: 182 dt=333 ms
+
+3.811 Enc: 185 dt=385 ms
+
+3.812 Enc: 185 dt=333 ms
+
+3.813 Enc: 186 dt=359 ms
+
+3.814 Enc: 189 dt=333 ms
+
+3.815 Enc: 190 dt=385 ms
+
+3.816 Enc: 191 dt=333 ms
+
+3.817 Enc: 193 dt=359 ms
+
+3.818 Enc: 193 dt=359 ms
+
+3.819 Enc: 194 dt=359 ms
+
+3.820 Enc: 195 dt=333 ms
+
+3.821 Enc: 196 dt=385 ms
+
+3.822 Enc: 196 dt=333 ms
+
+3.822 Enc: 198 dt=359 ms
+
+3.823 Enc: 199 dt=333 ms
+
+3.825 Enc: 201 dt=385 ms
+
+3.825 Enc: 205 dt=333 ms
+
+3.826 Enc: 205 dt=359 ms
+
+3.827 Enc: 205 dt=359 ms
+
+3.828 Enc: 205 dt=359 ms
+
+3.830 Enc: 209 dt=333 ms
+
+3.832 Enc: 210 dt=385 ms
+
+3.833 Enc: 210 dt=333 ms
+
+3.834 Enc: 212 dt=359 ms
+
+3.835 Enc: 214 dt=333 ms
+
+3.836 Enc: 214 dt=385 ms
+
+3.838 Enc: 215 dt=333 ms
+
+3.839 Enc: 216 dt=359 ms
+
+3.840 Enc: 216 dt=359 ms
+
+3.841 Enc: 218 dt=359 ms
+
+3.842 Enc: 219 dt=333 ms
+
+3.843 Enc: 220 dt=385 ms
+
+3.845 Enc: 223 dt=333 ms
+
+3.846 Enc: 225 dt=359 ms
+
+3.848 Enc: 225 dt=333 ms
+
+3.850 Enc: 226 dt=385 ms
+
+3.850 Enc: 228 dt=333 ms
+
+3.852 Enc: 230 dt=359 ms
+
+3.854 Enc: 231 dt=359 ms
+
+3.855 Enc: 232 dt=359 ms
+
+3.857 Enc: 233 dt=333 ms
+
+3.858 Enc: 233 dt=385 ms
+
+3.860 Enc: 234 dt=333 ms
+
+3.861 Enc: 235 dt=359 ms
+
+3.862 Enc: 236 dt=333 ms
+
+3.863 Enc: 237 dt=385 ms
+
+3.865 Enc: 238 dt=333 ms
+
+3.867 Enc: 240 dt=359 ms
+
+3.869 Enc: 242 dt=359 ms
+
+3.870 Enc: 244 dt=359 ms
+
+3.872 Enc: 244 dt=333 ms
+
+3.873 Enc: 244 dt=385 ms
+
+3.875 Enc: 248 dt=333 ms
+
+3.876 Enc: 249 dt=359 ms
+
+3.877 Enc: 249 dt=333 ms
+
+3.883 Enc: 251 dt=385 ms
+
+3.884 Enc: 252 dt=333 ms
+
+3.885 Enc: 253 dt=359 ms
+
+3.886 Enc: 254 dt=359 ms
+
+3.891 Enc: 255 dt=359 ms
+
+3.892 Enc: 255 dt=333 ms
+
+3.892 Enc: 257 dt=385 ms
+
+3.893 Enc: 258 dt=333 ms
+
+3.895 Enc: 259 dt=359 ms
+
+3.897 Enc: 261 dt=333 ms
+
+3.899 Enc: 264 dt=385 ms
+
+3.900 Enc: 264 dt=333 ms
+
+3.906 Enc: 265 dt=359 ms
+
+3.907 Enc: 267 dt=359 ms
+
+3.908 Enc: 269 dt=359 ms
+
+3.913 Enc: 270 dt=333 ms
+
+3.914 Enc: 270 dt=385 ms
+
+3.915 Enc: 271 dt=333 ms
+
+3.916 Enc: 272 dt=359 ms
+
+3.918 Enc: 274 dt=333 ms
+
+3.920 Enc: 274 dt=385 ms
+
+3.921 Enc: 275 dt=333 ms
+
+3.923 Enc: 277 dt=359 ms
+
+3.924 Enc: 278 dt=359 ms
+
+3.926 Enc: 278 dt=359 ms
+
+3.931 Enc: 282 dt=333 ms
+
+3.940 Enc: 284 dt=385 ms
+
+3.939 Enc: 284 dt=333 ms
+
+3.937 Enc: 284 dt=359 ms
+
+3.939 Enc: 288 dt=333 ms
+
+3.945 Enc: 288 dt=385 ms
+
+3.950 Enc: 289 dt=333 ms
+
+3.951 Enc: 291 dt=359 ms
+
+3.953 Enc: 292 dt=359 ms
+
+3.954 Enc: 292 dt=359 ms
+
+3.956 Enc: 294 dt=333 ms
+
+3.958 Enc: 294 dt=385 ms
+
+3.960 Enc: 295 dt=333 ms
+
+3.961 Enc: 297 dt=359 ms
+
+3.963 Enc: 298 dt=333 ms
+
+3.965 Enc: 299 dt=385 ms
+
+3.967 Enc: 301 dt=333 ms
+
+3.970 Enc: 304 dt=359 ms
+
+3.978 Enc: 304 dt=359 ms
+
+3.980 Enc: 304 dt=359 ms
+
+3.981 Enc: 307 dt=333 ms
+
+3.984 Enc: 309 dt=385 ms
+
+3.986 Enc: 309 dt=333 ms
+
+3.988 Enc: 310 dt=359 ms
+
+3.994 Enc: 311 dt=333 ms
+
+3.995 Enc: 312 dt=385 ms
+
+3.997 Enc: 313 dt=333 ms
+
+4.002 Enc: 314 dt=359 ms
+
+4.003 Enc: 314 dt=359 ms
+
+4.005 Enc: 316 dt=359 ms
+
+4.006 Enc: 316 dt=333 ms
+
+4.008 Enc: 318 dt=385 ms
+
+4.006 Enc: 320 dt=333 ms
+
+3.959 Enc: 323 dt=359 ms
+
+3.944 Enc: 323 dt=333 ms
+
+3.918 Enc: 323 dt=385 ms
+
+3.867 Enc: 326 dt=333 ms
+
+3.818 Enc: 327 dt=359 ms
+
+3.800 Enc: 328 dt=333 ms
+
+3.762 Enc: 330 dt=385 ms
+
+3.730 Enc: 331 dt=333 ms
+
+3.715 Enc: 332 dt=385 ms
+
+3.690 Enc: 332 dt=333 ms
+
+3.672 Enc: 333 dt=359 ms
+
+3.670 Enc: 333 dt=1087 ms
+
+3.642 Enc: 335 dt=385 ms
+
+3.614 Enc: 337 dt=697 ms
+
+3.597 Enc: 338 dt=359 ms
+
+3.572 Enc: 340 dt=359 ms
+
+3.543 Enc: 342 dt=359 ms
+
+3.532 Enc: 343 dt=333 ms
+
+3.510 Enc: 343 dt=385 ms
+
+3.491 Enc: 345 dt=333 ms
+
+3.457 Enc: 347 dt=359 ms
+
+3.437 Enc: 348 dt=333 ms
+
+3.423 Enc: 349 dt=385 ms
+
+3.400 Enc: 350 dt=333 ms
+
+3.398 Enc: 351 dt=359 ms
+
+3.373 Enc: 353 dt=333 ms
+
+3.355 Enc: 353 dt=385 ms
+
+3.352 Enc: 353 dt=333 ms
+
+3.319 Enc: 356 dt=385 ms
+
+3.294 Enc: 358 dt=333 ms
+
+3.291 Enc: 358 dt=359 ms
+
+3.257 Enc: 359 dt=333 ms
+
+3.231 Enc: 362 dt=385 ms
+
+3.228 Enc: 362 dt=333 ms
+
+3.226 Enc: 362 dt=359 ms
+
+3.176 Enc: 366 dt=333 ms
+
+3.143 Enc: 366 dt=385 ms
+
+3.126 Enc: 367 dt=333 ms
+
+3.107 Enc: 369 dt=359 ms
+
+3.086 Enc: 371 dt=359 ms
+
+3.072 Enc: 371 dt=359 ms
+
+3.053 Enc: 372 dt=333 ms
+
+3.039 Enc: 373 dt=385 ms
+
+3.027 Enc: 373 dt=333 ms
+
+3.010 Enc: 375 dt=359 ms
+
+2.996 Enc: 376 dt=333 ms
+
+2.978 Enc: 378 dt=385 ms
+
+2.964 Enc: 380 dt=333 ms
+
+2.964 Enc: 381 dt=359 ms
+
+2.966 Enc: 381 dt=359 ms
+
+2.968 Enc: 382 dt=359 ms
+
+2.969 Enc: 385 dt=333 ms
+
+2.972 Enc: 387 dt=385 ms
+
+2.978 Enc: 387 dt=333 ms
+
+2.978 Enc: 388 dt=359 ms
+
+2.984 Enc: 390 dt=333 ms
+
+2.984 Enc: 390 dt=385 ms
+
+2.985 Enc: 391 dt=333 ms
+
+2.990 Enc: 392 dt=359 ms
+
+2.989 Enc: 392 dt=359 ms
+
+2.992 Enc: 394 dt=359 ms
+
+2.994 Enc: 395 dt=333 ms
+
+2.995 Enc: 396 dt=385 ms
+
+3.002 Enc: 398 dt=333 ms
+
+3.002 Enc: 401 dt=359 ms
+
+3.004 Enc: 401 dt=333 ms
+
+3.009 Enc: 401 dt=385 ms
+
+3.014 Enc: 404 dt=333 ms
+
+3.015 Enc: 406 dt=359 ms
+
+3.021 Enc: 406 dt=359 ms
+
+3.022 Enc: 408 dt=359 ms
+
+3.029 Enc: 409 dt=333 ms
+
+3.031 Enc: 410 dt=385 ms
+
+3.036 Enc: 411 dt=333 ms
+
+3.036 Enc: 412 dt=359 ms
+
+3.038 Enc: 413 dt=333 ms
+
+3.039 Enc: 414 dt=385 ms
+
+3.041 Enc: 415 dt=333 ms
+
+3.046 Enc: 417 dt=359 ms
+
+3.052 Enc: 418 dt=359 ms
+
+3.059 Enc: 421 dt=359 ms
+
+3.059 Enc: 421 dt=333 ms
+
+3.060 Enc: 422 dt=385 ms
+
+3.068 Enc: 424 dt=333 ms
+
+3.069 Enc: 425 dt=359 ms
+
+3.072 Enc: 426 dt=333 ms
+
+3.074 Enc: 427 dt=385 ms
+
+3.079 Enc: 429 dt=333 ms
+
+3.081 Enc: 430 dt=359 ms
+
+3.083 Enc: 430 dt=359 ms
+
+3.085 Enc: 431 dt=359 ms
+
+3.090 Enc: 432 dt=333 ms
+
+3.092 Enc: 433 dt=385 ms
+
+3.094 Enc: 435 dt=333 ms
+
+3.099 Enc: 436 dt=359 ms
+
+3.104 Enc: 438 dt=333 ms
+
+3.106 Enc: 441 dt=385 ms
+
+3.113 Enc: 441 dt=333 ms
+
+3.114 Enc: 441 dt=359 ms
+
+3.116 Enc: 444 dt=333 ms
+
+3.126 Enc: 445 dt=385 ms
+
+3.127 Enc: 446 dt=333 ms
+
+3.136 Enc: 447 dt=359 ms
+
+3.137 Enc: 449 dt=359 ms
+
+3.142 Enc: 449 dt=359 ms
+
+3.143 Enc: 450 dt=333 ms
+
+3.144 Enc: 451 dt=385 ms
+
+3.147 Enc: 452 dt=333 ms
+
+3.154 Enc: 453 dt=359 ms

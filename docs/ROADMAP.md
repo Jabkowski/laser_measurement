@@ -10,19 +10,12 @@ Status legend: `[ ]` todo, `[~]` in progress, `[x]` done.
 
 ---
 
-## Phase 0: Housekeeping
+## Phase 0: Housekeeping (done)
 
-- [ ] **Consolidate the two code copies.** `~/Documents/other/laser_tic_encoder` holds a later firmware variant than this repo. That variant prints a single line per frame (`<m> Enc: <count> dt=<ms>`) and restarts the laser's continuous mode when frames stop, because the module stops continuous mode on its own after a while. It also holds `ply2dxf.py` and older scans. Take the useful parts into this repo, then stop using the old folder.
-- [ ] **Repository layout:**
-  ```
-  src/            firmware (PlatformIO)
-  include/        config headers (pins, constants)
-  tools/          Python PC tools + requirements.txt
-  docs/           roadmap, calibration procedure, vendor docs
-  data/           scan data; raw logs gitignored, small reference scans committed
-  ```
-- [ ] **Vendor docs:** copy the M01 documentation (`~/Documents/Freecad_files/laser_models/dane_lasera_z_ali/`) into `docs/vendor/m01/`.
-- [ ] **Hardware config header** (`include/hw_config.h`) holding all pins, the I2C address and resolutions. Add a PlatformIO env `proto` now and a `pcb` env later.
+- [x] **Consolidate the two code copies.** `main` now contains the later firmware variant and `ply2dxf.py`. The legacy scans from the old folder (`~/Documents/other/laser_tic_encoder`) were copied to `data/samples/legacy/`. The old folder is no longer needed.
+- [x] **Repository layout:** `src/`, `include/`, `tools/` (with `requirements.txt`), `docs/`, and `data/` (`raw/` gitignored, `results/`, `samples/`). See `data/README.md` and `tools/README.md`.
+- [x] **Vendor docs:** the M01 documentation was copied to `docs/vendor/m01/`, with an English summary in its README.
+- [x] **Hardware config header** `include/hw_config.h`, with the PlatformIO env `proto` (`-DHW_PROTO`, default). The `pcb` env is prepared but commented out. The firmware uses the header for all pins, the I2C address and baud rates.
 
 ## Phase 1: Firmware for reliable measurements
 

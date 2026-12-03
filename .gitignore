@@ -3,3 +3,10 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+logs/*
+
+# Python
+__pycache__/
+
+# Raw measurement logs (see data/README.md)
+data/raw/

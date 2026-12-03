@@ -1,0 +1,63 @@
+// Hardware configuration: pins, bus addresses, baud rates, mechanical constants.
+// This is the single place for hardware constants. Select the board with a
+// PlatformIO environment, which defines one of the HW_* macros below:
+//   [env:proto] -> HW_PROTO  (hand-wired prototype, current development target)
+//   [env:pcb]   -> HW_PCB    (dedicated PCB, not assembled yet; env not created yet)
+#pragma once
+
+#include <stdint.h>
+
+#if defined(HW_PROTO)
+
+// --- Laser rangefinder M01 (UART2) ---
+static constexpr int PIN_LASER_RX  = 17;  // ESP32 RX <- laser TXD
+static constexpr int PIN_LASER_TX  = 16;  // ESP32 TX -> laser RXD
+static constexpr int PIN_LASER_ENA = 5;   // laser enable, HIGH = on
+#define HAS_LASER_ENA 1
+
+// --- Encoder HEDM-5500 (5 V outputs through resistor dividers) ---
+// GPIO34/35 are input-only and have no internal pull-ups.
+static constexpr int PIN_ENC_A = 34;
+static constexpr int PIN_ENC_B = 35;
+
+// --- I2C (Tic T825) ---
+static constexpr int PIN_I2C_SDA = 21;
+static constexpr int PIN_I2C_SCL = 22;
+
+#elif defined(HW_PCB)
+
+// Pin map from the KiCad schematic (~/Workspace/pcb_laser/laser_pcb).
+// Not tested on hardware yet.
+static constexpr int PIN_LASER_RX  = 16;  // ESP32 RX2 <- laser TXD
+static constexpr int PIN_LASER_TX  = 17;  // ESP32 TX2 -> laser RXD
+#define HAS_LASER_ENA 0                   // no ENA line on the PCB
+
+static constexpr int PIN_ENC_A = 35;
+static constexpr int PIN_ENC_B = 34;
+
+static constexpr int PIN_I2C_SDA = 21;    // shared with the OLED header
+static constexpr int PIN_I2C_SCL = 22;
+
+static constexpr int PIN_HOME_SW  = 32;   // D2F-01F home switch, RC-filtered
+static constexpr int PIN_LED_STAT = 4;
+
+#else
+#error "No hardware selected: build with -DHW_PROTO or -DHW_PCB (see platformio.ini)"
+#endif
+
+// --- Common to all boards ---
+static constexpr uint32_t SERIAL_BAUD   = 115200;  // USB serial monitor
+static constexpr uint32_t LASER_BAUD    = 9600;    // M01 default
+static constexpr uint32_t I2C_CLOCK_HZ  = 400000;
+static constexpr uint8_t  TIC_I2C_ADDR  = 0x0F;
+
+// --- Mechanics ---
+// Motor: Joy-IT NEMA08-05HS, 1.8 deg/step, direct drive.
+// Microstep mode is configured in the Tic (Tic Control Center), not in code;
+// keep this value in sync with the Tic settings.
+static constexpr int32_t MOTOR_FULL_STEPS_PER_REV = 200;
+static constexpr int32_t TIC_MICROSTEPS           = 8;
+static constexpr int32_t MOTOR_USTEPS_PER_REV     = MOTOR_FULL_STEPS_PER_REV * TIC_MICROSTEPS;  // 1600
+
+// Encoder counts per revolution (full quadrature) are NOT defined here yet:
+// the value must come from measurement (docs/CALIBRATION_PROCEDURE.md, E1).

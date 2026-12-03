@@ -20,7 +20,7 @@ Treat the existing code (`src/`, `plot_results.py`) as reference for how the har
 - **Motor:** Joy-IT NEMA08-05HS stepper, direct drive (no gearing). 1/8 microstepping, so one revolution is 1600 µsteps. Finer modes make the motor skip microsteps.
 - **Motor driver:** Pololu Tic T825, controlled over I2C (default address `0x0F`). Library: `pololu/Tic`. The command timeout is disabled in the Tic settings, on purpose.
 - **Encoder:** Broadcom HEDM-5500 B13, on the same shaft as the motor. It is powered from 5 V, and its outputs go through resistor dividers to 3.3 V. Read in full-quadrature mode with `madhephaestus/ESP32Encoder`. Counts/rev must be confirmed by measurement (option "B" is expected to be 1000 CPR, which gives 4000 counts/rev). There is no index or home yet, so zero is set manually.
-- **Laser rangefinder:** M01, **5 m variant**, UART at 9600 8N1. Datasheet: ±2 mm, 0.3–4 s per single measurement. In continuous mode, frames arrive about every 335 ms, and the module stops continuous mode on its own after a while. Binary protocol: frames start with `0xAA`, the checksum is the sum of bytes `[1..n-2]`, and the distance is BCD in mm. Vendor docs (images, incomplete) are in `~/Documents/Freecad_files/laser_models/dane_lasera_z_ali/`.
+- **Laser rangefinder:** M01, **5 m variant**, UART at 9600 8N1. Datasheet: ±2 mm, 0.3–4 s per single measurement. In continuous mode, frames arrive about every 335 ms, and the module stops continuous mode on its own after a while. Binary protocol: frames start with `0xAA`, the checksum is the sum of bytes `[1..n-2]`, and the distance is BCD in mm. Vendor docs (images, incomplete) and a summary are in `docs/vendor/m01/`.
 - **Mechanics:** the laser cable runs through the motor shaft and the encoder, with a cable loop at the back that allows one free 360° turn. Do not rotate more than about one turn in one direction.
 
 ### Current hardware: hand-wired prototype (development target)
@@ -55,31 +55,41 @@ Power: 12 V input → Tic VIN, and an LM2596 regulator → 5 V for the ESP32 and
 
 - **ESP32 = thin real-time acquisition device.** It handles motor control, encoder reading, laser communication and homing. It streams raw samples (encoder count, distance, sequence number) over **BLE**.
 - **Phone app = all processing.** It builds the point cloud, detects walls and corners, computes dimensions and handles export. The ESP32 is too weak for heavier algorithms, so keep it out of that role.
-- `plot_results.py` (log → PLY point cloud) is a temporary PC-side analysis tool.
+- The Python tools in `tools/` (log → PLY, PLY → DXF) are temporary PC-side analysis tools.
 
 ## Engineering rules
 
 - Write code, comments and documentation in English.
 - Do not use empirical "fudge factors". Constants must come from datasheets or from a documented calibration procedure.
-- Keep all hardware constants (pins, I2C addresses, resolutions, baud rates) in one config location that matches the PCB.
-- Keep pin assignments switchable between prototype and PCB (e.g. a build flag or a separate PlatformIO env), so the PCB migration is a config change.
-- Do not commit `logs/`.
+- All hardware constants (pins, I2C addresses, resolutions, baud rates) live in `include/hw_config.h`. Do not hard-code them elsewhere.
+- The hardware variant is selected by the PlatformIO env: `proto` (`-DHW_PROTO`, default) now, and `pcb` (`-DHW_PCB`, currently commented out) after the PCB is assembled.
+- Do not commit `logs/` or `data/raw/`.
+
+## Repository layout
+
+```
+src/            firmware (PlatformIO, Arduino)
+include/        hw_config.h: hardware constants per board
+tools/          Python PC tools (see tools/README.md)
+data/           measurement data (see data/README.md)
+docs/           roadmap, calibration procedure, vendor docs (docs/vendor/m01/)
+logs/           serial monitor logs from the log2file filter (gitignored)
+```
 
 ## Commands
 
 ```sh
-pio run                  # build
+pio run                  # build (default env: proto)
 pio run -t upload        # flash
 pio device monitor       # serial monitor (logs saved to logs/)
-python plot_results.py logs/<file>.log --angular-offset <deg>   # log → .ply
+python3 tools/plot_results.py logs/<file>.log --angular-offset <deg>   # log → .ply
+python3 tools/ply2dxf.py <file>.ply                                    # .ply → .dxf (Siemens NX)
 ```
 
 ## Planning docs
 
 - [docs/ROADMAP.md](docs/ROADMAP.md): the ordered work plan. Check it before starting a task, and update its status markers.
 - [docs/CALIBRATION_PROCEDURE.md](docs/CALIBRATION_PROCEDURE.md): accuracy experiments on the reference niche (E0–E8).
-
-An older copy of the project, `~/Documents/other/laser_tic_encoder`, holds a later firmware variant and `ply2dxf.py`. It is to be merged here (roadmap phase 0).
 
 ## Open decisions (TBD)
 
