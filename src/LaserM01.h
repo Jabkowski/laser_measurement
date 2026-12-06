@@ -17,8 +17,8 @@ struct LaserMeasurement {
     uint32_t seq;      // increments for every decoded measurement since boot
     uint32_t tRxMs;    // millis() when the frame was completed
     uint32_t distMm;
-    uint16_t aux;      // bytes 10-11 of the result frame, raw (see roadmap 1.1)
-    uint16_t func;     // 0x20 single, 0x21 continuous, 0x22 result
+    uint16_t signal;   // bytes 10-11, BCD-decoded signal strength; m01::SIGNAL_INVALID if not BCD
+    uint16_t func;     // code of the last command the module received (not the frame type)
 };
 
 enum class LaserEvent : uint8_t {
@@ -29,11 +29,23 @@ enum class LaserEvent : uint8_t {
     REPLY,          // a register reply arrived (temp, voltage, status, version)
     ACK,            // the module echoed a write command (see lastAckFunc())
     RESET_DONE,     // power-cycle finished
+    STOP_REPORT,    // the stop observation window ended (see stopFrames())
+    UNSOLICITED,    // a result frame arrived while nothing was requested
+};
+
+// How stopContinuous() tries to end continuous mode. The vendor docs say
+// nothing about it. Laser-off was tested on 2026-12-06 and does NOT stop it.
+enum class StopMethod : uint8_t {
+    STOP_BYTE,    // a single 0x58 ('X') byte: the convention of similar modules, unverified
+    SINGLE_SHOT,  // a single-measurement command (write 0x0020), replacing the mode
+    STATUS_READ,  // any other command: read 0x0000
+    LASER_OFF,    // write 0x01BE = 0: tested, does not stop continuous mode
+    COUNT
 };
 
 class LaserM01 {
 public:
-    enum class State : uint8_t { IDLE, WAIT_REPLY, CONTINUOUS, RESET_LOW, RESET_BOOT };
+    enum class State : uint8_t { IDLE, WAIT_REPLY, CONTINUOUS, STOPPING, RESET_LOW, RESET_BOOT };
 
     void begin(HardwareSerial& uart, Print& log);
     void poll(uint32_t nowMs);
@@ -48,9 +60,15 @@ public:
     bool requestVoltage();         // read 0x0006
     bool requestVersion(uint16_t func);  // read 0x000A / 0x000C / 0x000E
 
-    // Leaves continuous mode. The vendor docs do not say how continuous mode
-    // ends, so this sends laser-off (to be verified on hardware, roadmap 1.1).
+    // Leaves continuous mode with the selected StopMethod, then watches the
+    // line for CONT_STALL_MS and counts the result frames that still arrive
+    // (STOP_REPORT event). Requests are refused until the window ends.
     bool stopContinuous();
+    void setStopMethod(StopMethod m) { stopMethod_ = m; }
+    StopMethod stopMethod() const { return stopMethod_; }
+    static const char* stopMethodName(StopMethod m);
+    uint32_t stopFrames() const { return stopFrames_; }           // frames seen in the window
+    uint32_t stopLastFrameDelayMs() const { return stopLastDelayMs_; }  // last one, ms after stop
 
     // Power-cycles the module through ENA (prototype only). Always accepted.
     bool reset();
@@ -118,6 +136,10 @@ private:
     uint16_t replyFunc_ = 0;
     uint16_t ackFunc_ = 0;
     uint16_t ackData_ = 0;
+    StopMethod stopMethod_ = StopMethod::STOP_BYTE;
+    uint32_t stopSentMs_ = 0;
+    uint32_t stopFrames_ = 0;
+    uint32_t stopLastDelayMs_ = 0;
     bool autoRestart_ = false;
     bool hexDump_ = false;
     uint32_t seq_ = 0;

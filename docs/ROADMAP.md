@@ -21,7 +21,8 @@ Status legend: `[ ]` todo, `[~]` in progress, `[x]` done.
 
 Goal: every sample is a provable `(encoder count, distance)` pair, taken while the shaft is not moving.
 
-- [~] **1.1 Non-blocking laser driver.** Code done: protocol in `lib/M01Protocol` (unit tests: `pio test -e native`), driver in `src/LaserM01.*`. Remaining: the hardware checks listed in [vendor/m01/README.md](vendor/m01/README.md#to-verify-on-hardware-roadmap-11).
+- [x] **1.1 Non-blocking laser driver.** Protocol in `lib/M01Protocol` (unit tests: `pio test -e native`), driver in `src/LaserM01.*`. Verified on the prototype (2026-12-06): single shot 352–385 ms, register reads 25–72 ms, loop period < 1 ms, bytes 10–11 = signal strength (BCD). Details and the remaining open checks: [vendor/m01/README.md](vendor/m01/README.md#to-verify-on-hardware-roadmap-11).
+  Continuous mode works but **cannot be stopped on command yet** (see phase 4). Phases 1–3 use single shots only.
   - A UART byte parser as a state machine. Remove the blocking `readMeters()` and `delay()` from `loop()`.
   - Commands: single measurement (0x0020), continuous (0x0021), read result (0x0022), laser on/off (0x01BE), status/error (0x0000), temperature (0x0007), input voltage (0x0006).
   - A raw hex dump debug mode.
@@ -71,6 +72,12 @@ A non-blocking `loop()` is enough. Revisit this only if measured timing jitter t
 - [ ] Write down the results: achievable accuracy for a single point and for a wall dimension. This decides the "target accuracy" open question.
 
 ## Phase 4: Fast scan mode
+
+**Prerequisite: stopping continuous mode.** Deferred until calibration is done and the single-shot scan speed is known; only then is it clear whether continuous mode is needed at all. Known so far (2026-12-06):
+- Laser-off (0x01BE) is acknowledged but does **not** stop continuous mode.
+- The module stops by itself after 455 frames (~160.8 s); the driver auto-restarts it after 4 s without frames.
+- Result frames carry the code of the last command received in their func field, not a measurement code.
+- Not tested yet: stop byte 0x58, single-shot command, status read. The firmware can try each (`Z` selects the method, `X` sends it and reports how many frames still arrive in the next 4 s). ENA power cycle (`R`) works on the prototype only; the PCB has no ENA line.
 
 Stop-and-measure is the reference. A fast mode is accepted only if, on the niche, its error stays within an agreed margin of the reference.
 

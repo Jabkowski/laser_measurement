@@ -106,7 +106,8 @@ void Parser::feedByte(uint8_t b) {
 size_t Parser::expectedLength() const {
     const uint16_t func  = static_cast<uint16_t>((buf_[2] << 8) | buf_[3]);
     const uint16_t count = static_cast<uint16_t>((buf_[4] << 8) | buf_[5]);
-    if (isMeasurementFunc(func) && count == MEAS_FRAME_COUNT) return MEAS_FRAME_LEN;
+    (void)func;
+    if (count == MEAS_FRAME_COUNT) return MEAS_FRAME_LEN;  // result frame, whatever its func
     return 7 + 2 * static_cast<size_t>(count);
 }
 
@@ -167,13 +168,18 @@ bool Parser::next(Event& ev) {
 
 // -------------------------------------------------------------- Decoders
 
+bool isMeasurementFrame(const Frame& f) {
+    return f.len == MEAS_FRAME_LEN && f.count == MEAS_FRAME_COUNT;
+}
+
 bool decodeMeasurement(const Frame& f, Measurement& out) {
-    if (f.len != MEAS_FRAME_LEN || !isMeasurementFunc(f.func)) return false;
+    if (!isMeasurementFrame(f)) return false;
     uint32_t dist;
     if (!bcdToU32(&f.raw[6], 4, dist)) return false;
+    uint32_t sig;
     out.func = f.func;
     out.distMm = dist;
-    out.aux = static_cast<uint16_t>((f.raw[10] << 8) | f.raw[11]);
+    out.signal = bcdToU32(&f.raw[10], 2, sig) ? static_cast<uint16_t>(sig) : SIGNAL_INVALID;
     return true;
 }
 

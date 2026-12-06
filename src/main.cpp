@@ -25,6 +25,7 @@ static void printHelp() {
     Serial.println("# Laser:  Q=single(0x20)  P=single(PoC 0x22 write)  C=continuous (laser + motor)  X=stop continuous (laser + motor)");
     Serial.println("#         L=laser on  K=laser off  R=reset (ENA)  T=temp  V=voltage  E=status  I=versions  H=hex dump");
     Serial.println("# Motor:  W=move -100  D=step  (S = same as X)");
+    Serial.println("# Test:   Z=cycle the method X uses to stop continuous mode");
     Serial.println("# Misc:   M=max loop period  ?=help");
 }
 
@@ -38,9 +39,15 @@ static void stopContinuous() {
         Serial.println("# not in continuous mode");
         return;
     }
-    if (laserWasCont) laser.stopContinuous();
     if (motorWasCont) ticManager.endContinuous();
-    Serial.println("# continuous mode stopped");
+    if (laserWasCont) {
+        laser.stopContinuous();
+        Serial.printf("# continuous stop sent (%s), watching for frames for %lu ms\n",
+                      LaserM01::stopMethodName(laser.stopMethod()),
+                      static_cast<unsigned long>(LaserM01::CONT_STALL_MS));
+    } else {
+        Serial.println("# motor continuous mode stopped");
+    }
 }
 
 static void handleSerialCommand() {
@@ -61,6 +68,12 @@ static void handleSerialCommand() {
         case 'S':
             stopContinuous();
             break;
+        case 'Z': {  // test aid: choose how X stops continuous mode
+            const auto next = static_cast<uint8_t>(laser.stopMethod()) + 1;
+            laser.setStopMethod(static_cast<StopMethod>(next % static_cast<uint8_t>(StopMethod::COUNT)));
+            Serial.printf("# stop method: %s\n", LaserM01::stopMethodName(laser.stopMethod()));
+            break;
+        }
         case 'L': ok = laser.setLaser(true); break;
         case 'K': ok = laser.setLaser(false); break;
         case 'R':
@@ -117,11 +130,13 @@ static void handleLaserOutputs() {
     while (laser.takeMeasurement(m)) {
         const long enc = static_cast<long>(encoder.getCount());
         // Temporary format until roadmap 1.4 defines the sample line.
-        Serial.printf("# M seq=%lu t=%lu dist_mm=%lu aux=0x%04X func=0x%02X enc=%ld\n",
+        // sig=-1 means bytes 10-11 were not valid BCD.
+        Serial.printf("# M seq=%lu t=%lu dist_mm=%lu sig=%d func=0x%04X enc=%ld\n",
                       static_cast<unsigned long>(m.seq), static_cast<unsigned long>(m.tRxMs),
-                      static_cast<unsigned long>(m.distMm), m.aux, m.func, enc);
+                      static_cast<unsigned long>(m.distMm),
+                      m.signal == m01::SIGNAL_INVALID ? -1 : static_cast<int>(m.signal), m.func, enc);
         // PoC scan (roadmap phase 4, variant A): step on every continuous frame.
-        if (laser.isContinuous() && m.func == m01::FUNC_MEAS_CONT) ticManager.doStep();
+        if (laser.isContinuous()) ticManager.doStep();
     }
 
     LaserEvent e;
@@ -149,6 +164,20 @@ static void handleLaserOutputs() {
             case LaserEvent::REPLY:
                 printReply(laser.lastReplyFunc());
                 break;
+            case LaserEvent::STOP_REPORT:
+                if (laser.stopFrames() == 0) {
+                    Serial.printf("# continuous stop (%s): STOPPED, no frames after stop\n",
+                                  LaserM01::stopMethodName(laser.stopMethod()));
+                } else {
+                    Serial.printf("# continuous stop (%s): %lu frame(s) after stop, last %lu ms after\n",
+                                  LaserM01::stopMethodName(laser.stopMethod()),
+                                  static_cast<unsigned long>(laser.stopFrames()),
+                                  static_cast<unsigned long>(laser.stopLastFrameDelayMs()));
+                }
+                break;
+            case LaserEvent::UNSOLICITED:
+                Serial.println("# laser frame without a request (module still streaming?)");
+                break;
             case LaserEvent::ACK:
                 Serial.printf("# laser ack func=0x%04X data=0x%04X\n", laser.lastAckFunc(), laser.lastAckData());
                 break;
@@ -157,6 +186,9 @@ static void handleLaserOutputs() {
 }
 
 void setup() {
+    // A large TX buffer so that print bursts (hex dump, Tic messages) are queued
+    // instead of blocking loop() while the UART drains at SERIAL_BAUD.
+    Serial.setTxBufferSize(1024);
     Serial.begin(SERIAL_BAUD);
     laser.begin(LZR, Serial);
     laser.setAutoRestartContinuous(true);

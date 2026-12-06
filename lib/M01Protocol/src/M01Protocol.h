@@ -35,8 +35,13 @@ static constexpr uint16_t FUNC_LASER        = 0x01BE;  // laser diode on/off
 static constexpr size_t MAX_FRAME = 16;
 
 // Measurement result frame as observed on hardware (not in the vendor docs):
-//   AA <rw/addr> 00 <func> 00 04 <d3 d2 d1 d0> <x1 x0> <cs>
+//   AA <rw/addr> <func_hi func_lo> 00 04 <d3 d2 d1 d0> <s1 s0> <cs>
 // The count field says 4 but 6 data bytes follow, so its length is fixed here.
+// <func> is the code of the LAST COMMAND the module received, not a measurement
+// code: after laser-off during continuous mode the frames carry 0x01BE. So a
+// result frame is recognised by its shape (count = 4, 13 bytes), not by func.
+// <s1 s0> is BCD; it drops from ~60-145 on a white wall to ~6-10 on black cloth,
+// so it is taken to be signal strength (unitless). Test log 2026-12-06.
 static constexpr size_t MEAS_FRAME_LEN = 13;
 static constexpr uint16_t MEAS_FRAME_COUNT = 4;
 
@@ -122,10 +127,12 @@ private:
 // --- Decoders. Each returns false if the frame does not have the expected shape. ---
 
 struct Measurement {
-    uint16_t func;     // 0x20, 0x21 or 0x22
+    uint16_t func;     // code of the last command the module received (see above)
     uint32_t distMm;   // bytes 6-9, BCD, mm
-    uint16_t aux;      // bytes 10-11, raw. Meaning not documented (maybe signal quality).
+    uint16_t signal;   // bytes 10-11 decoded from BCD; SIGNAL_INVALID if not BCD
 };
+static constexpr uint16_t SIGNAL_INVALID = 0xFFFF;
+bool isMeasurementFrame(const Frame& f);
 bool decodeMeasurement(const Frame& f, Measurement& out);
 
 // Acknowledge of a write command: the module echoes the 9-byte write frame

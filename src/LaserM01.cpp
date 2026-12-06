@@ -76,6 +76,13 @@ void LaserM01::poll(uint32_t nowMs) {
             }
             break;
 
+        case State::STOPPING:
+            if (nowMs - stopSentMs_ >= CONT_STALL_MS) {
+                state_ = State::IDLE;
+                pushEvent(LaserEvent::STOP_REPORT);
+            }
+            break;
+
         case State::RESET_LOW:
             if (nowMs - stateSinceMs_ >= RESET_LOW_MS) {
 #if HAS_LASER_ENA
@@ -111,14 +118,23 @@ void LaserM01::handleFrame(const Frame& f) {
         return;
     }
 
-    if (isMeasurementFunc(f.func)) {
+    if (isMeasurementFrame(f)) {
         Measurement m;
         if (!decodeMeasurement(f, m)) {
             pushEvent(LaserEvent::BAD_FRAME);
             return;
         }
-        if (state_ == State::CONTINUOUS) lastContFrameMs_ = nowMs_;
-        if (state_ == State::WAIT_REPLY && isMeasurementFunc(expectFunc_)) state_ = State::IDLE;
+        if (state_ == State::CONTINUOUS) {
+            lastContFrameMs_ = nowMs_;
+        } else if (state_ == State::STOPPING) {
+            stopFrames_++;
+            stopLastDelayMs_ = nowMs_ - stopSentMs_;
+        } else if (state_ == State::WAIT_REPLY && isMeasurementFunc(expectFunc_)) {
+            state_ = State::IDLE;
+        } else {
+            // Nobody asked for it: the module is probably still streaming.
+            pushEvent(LaserEvent::UNSOLICITED);
+        }
 
         if (measCount_ == MEAS_QUEUE) {  // drop the oldest, keep the newest
             measHead_ = (measHead_ + 1) % MEAS_QUEUE;
@@ -128,7 +144,7 @@ void LaserM01::handleFrame(const Frame& f) {
         out.seq = seq_++;
         out.tRxMs = nowMs_;
         out.distMm = m.distMm;
-        out.aux = m.aux;
+        out.signal = m.signal;
         out.func = m.func;
         measCount_++;
         return;
@@ -209,8 +225,42 @@ bool LaserM01::startContinuous() {
 
 bool LaserM01::stopContinuous() {
     if (state_ != State::CONTINUOUS) return false;
-    state_ = State::IDLE;
-    return setLaser(false);
+    uint8_t f[MAX_FRAME];
+    size_t len = 0;
+    uint16_t value = 0;
+    switch (stopMethod_) {
+        case StopMethod::STOP_BYTE:
+            f[0] = 0x58;
+            len = 1;
+            break;
+        case StopMethod::SINGLE_SHOT:
+            len = buildWrite(LASER_ADDR, FUNC_MEAS_SINGLE, &value, 1, f);
+            break;
+        case StopMethod::STATUS_READ:
+            len = buildRead(LASER_ADDR, FUNC_STATUS, f);
+            break;
+        case StopMethod::LASER_OFF:
+        case StopMethod::COUNT:
+            len = buildWrite(LASER_ADDR, FUNC_LASER, &value, 1, f);
+            break;
+    }
+    send(f, len);
+    state_ = State::STOPPING;
+    stopSentMs_ = millis();
+    stopFrames_ = 0;
+    stopLastDelayMs_ = 0;
+    return true;
+}
+
+const char* LaserM01::stopMethodName(StopMethod m) {
+    switch (m) {
+        case StopMethod::STOP_BYTE:   return "stop byte 0x58";
+        case StopMethod::SINGLE_SHOT: return "single shot 0x0020";
+        case StopMethod::STATUS_READ: return "status read 0x0000";
+        case StopMethod::LASER_OFF:   return "laser off 0x01BE";
+        case StopMethod::COUNT:       break;
+    }
+    return "?";
 }
 
 bool LaserM01::reset() {
@@ -253,6 +303,7 @@ const char* LaserM01::busyReason() const {
         case State::IDLE:       return "";
         case State::WAIT_REPLY: return "waiting for a reply";
         case State::CONTINUOUS: return "continuous mode, X to stop";
+        case State::STOPPING:   return "stopping continuous mode, watching for frames";
         case State::RESET_LOW:
         case State::RESET_BOOT: return "reset in progress";
     }

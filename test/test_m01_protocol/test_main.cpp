@@ -80,7 +80,7 @@ void test_parse_measurement_frame() {
     Measurement m;
     TEST_ASSERT_TRUE(decodeMeasurement(ev.frame, m));
     TEST_ASSERT_EQUAL_UINT32(1234, m.distMm);
-    TEST_ASSERT_EQUAL_HEX16(0x019F, m.aux);
+    TEST_ASSERT_EQUAL_UINT16(SIGNAL_INVALID, m.signal);  // 0x019F is not BCD
     TEST_ASSERT_EQUAL_HEX16(FUNC_MEAS_RESULT, m.func);
     TEST_ASSERT_FALSE(p.next(ev));
 }
@@ -221,6 +221,26 @@ void test_continuous_echo_is_ack_not_measurement() {
     TEST_ASSERT_FALSE(isWriteEcho(ev.frame));
 }
 
+void test_measurement_tagged_with_last_command() {
+    // Hardware log 2026-12-06: continuous frames after a laser-off command
+    // carry func 0x01BE. Two back to back, as they arrive on the wire.
+    const uint8_t f[] = {0xAA, 0x00, 0x01, 0xBE, 0x00, 0x04, 0x00, 0x00, 0x06, 0x95, 0x00, 0x63, 0xC1};
+    Parser p;
+    feedAll(p, f, sizeof(f));
+    feedAll(p, f, sizeof(f));
+    Parser::Event ev;
+    for (int i = 0; i < 2; ++i) {
+        TEST_ASSERT_TRUE(p.next(ev));
+        TEST_ASSERT_EQUAL(Parser::EventType::FRAME, ev.type);
+        Measurement m;
+        TEST_ASSERT_TRUE(decodeMeasurement(ev.frame, m));
+        TEST_ASSERT_EQUAL_UINT32(695, m.distMm);
+        TEST_ASSERT_EQUAL_UINT16(63, m.signal);
+        TEST_ASSERT_EQUAL_HEX16(FUNC_LASER, m.func);
+    }
+    TEST_ASSERT_FALSE(p.next(ev));
+}
+
 void test_invalid_bcd_rejected() {
     uint8_t f[13];
     memcpy(f, MEAS, 13);
@@ -250,6 +270,7 @@ int main() {
     RUN_TEST(test_flush_reports_truncated);
     RUN_TEST(test_overflow_on_huge_count);
     RUN_TEST(test_continuous_echo_is_ack_not_measurement);
+    RUN_TEST(test_measurement_tagged_with_last_command);
     RUN_TEST(test_invalid_bcd_rejected);
     return UNITY_END();
 }
