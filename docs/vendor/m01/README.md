@@ -41,9 +41,30 @@ Command frame: `0xAA, R/W+addr, func_hi, func_lo, count_hi, count_lo, data..., c
 | 0x0022 | Read measurement result |
 | 0x01BE | Laser on/off |
 
+### Read requests and register replies (pages 6–8)
+
+- A read request is only 5 bytes: `AA 80 00 <func> <cs>`, e.g. temperature `AA 80 00 07 87`.
+- The reply has count = 1 and two data bytes: `AA 80 00 <func> 00 01 <hi> <lo> <cs>` (9 bytes).
+  Vendor example: hardware version `AA 80 00 0A 00 01 25 02 B2`, which confirms the checksum rule.
+- Status (0x0000): the two data bytes are the error code. The vendor example `AA 80 00 00 00 01 FF FF 7F` is listed without explanation.
+- Writes (laser on/off, measurement commands) use `RW/addr = 0x00`, count = 1 and one 16-bit data word.
+
+The parser in `lib/M01Protocol` uses this length rule: measurement funcs with count = 4 → 13 bytes (observed), otherwise `7 + 2 × count`. Every frame is also checked by its checksum.
+
 ## Result frame: observed, not documented
 
 The firmware receives 13-byte frames: `AA <rw/addr> 00 <func> 00 04 <d3 d2 d1 d0> <x1 x0> <checksum>`, where `func` is 0x20, 0x21 or 0x22.
 The count field says 4, yet 6 data bytes follow.
 - Bytes 6–9: distance in mm, BCD.
 - Bytes 10–11: unknown. Probably signal quality, to be verified (roadmap 1.1).
+
+## To verify on hardware (roadmap 1.1)
+
+Use the firmware's hex dump (`H`) and record the results here:
+
+- [ ] Which command triggers a single measurement: write 0x0020 (`Q`) or the PoC's write 0x0022 (`P`). Measured reply time.
+- [ ] Whether laser on/off (0x01BE) and the measurement commands send an acknowledge frame, and its format.
+- [ ] How continuous mode stops: laser off (`X`), any other command, or only on its own. Time until it stops on its own.
+- [ ] Error frames: format of the reply when there is no target or the signal is too weak.
+- [ ] Bytes 10–11 of the result frame: at a fixed distance, compare a white wall, the wall covered with dark cloth, and the target tilted at about 60° (about 20 shots each). If the value follows the return strength while the distance stays, it is signal quality.
+- [ ] Register read reply time (the driver's `REG_TIMEOUT_MS` = 200 ms is a guess).

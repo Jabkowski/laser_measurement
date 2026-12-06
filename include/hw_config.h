@@ -48,6 +48,7 @@ static constexpr int PIN_LED_STAT = 4;
 // --- Common to all boards ---
 static constexpr uint32_t SERIAL_BAUD   = 115200;  // USB serial monitor
 static constexpr uint32_t LASER_BAUD    = 9600;    // M01 default
+static constexpr uint8_t  LASER_ADDR    = 0x00;    // M01 default slave address (0x7F = broadcast)
 static constexpr uint32_t I2C_CLOCK_HZ  = 400000;
 static constexpr uint8_t  TIC_I2C_ADDR  = 0x0F;
 

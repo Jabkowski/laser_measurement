@@ -69,6 +69,8 @@ Power: 12 V input → Tic VIN, and an LM2596 regulator → 5 V for the ESP32 and
 
 ```
 src/            firmware (PlatformIO, Arduino)
+lib/            hardware-independent firmware libraries (unit-tested on the PC)
+test/           Unity tests for lib/ (env: native)
 include/        hw_config.h: hardware constants per board
 tools/          Python PC tools (see tools/README.md)
 data/           measurement data (see data/README.md)
@@ -81,6 +83,7 @@ logs/           serial monitor logs from the log2file filter (gitignored)
 ```sh
 pio run                  # build (default env: proto)
 pio run -t upload        # flash
+pio test -e native       # unit tests for lib/ on the PC (no hardware)
 pio device monitor       # serial monitor (logs saved to logs/)
 python3 tools/plot_results.py logs/<file>.log --angular-offset <deg>   # log → .ply
 python3 tools/ply2dxf.py <file>.ply                                    # .ply → .dxf (Siemens NX)

@@ -41,6 +41,8 @@ def write_ply(vertices, file_name):
 
 
 def read_measurements(file_path):
+    # Firmware since roadmap 1.1: "# M seq=.. t=.. dist_mm=<mm> aux=.. func=.. enc=<count>"
+    sample_pattern = re.compile(r"^# M .*\bdist_mm=(\d+)\b.*\benc=(-?\d+)")
     legacy_pattern = re.compile(r"([\d.]+)\s+Enc:\s+(-?\d+)")
     distance_pattern = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
     encoder_pattern = re.compile(r"Encoder position:\s*(-?\d+)")
@@ -50,6 +52,13 @@ def read_measurements(file_path):
 
     with open(file_path, "r") as f:
         for line_number, line in enumerate(f):
+            sample_match = sample_pattern.search(line)
+            if sample_match:
+                legacy_measurements.append(
+                    (int(sample_match.group(1)) / 1000.0, int(sample_match.group(2)))
+                )
+                continue
+
             legacy_match = legacy_pattern.search(line)
             if legacy_match:
                 legacy_measurements.append(

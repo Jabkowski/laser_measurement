@@ -21,7 +21,7 @@ Status legend: `[ ]` todo, `[~]` in progress, `[x]` done.
 
 Goal: every sample is a provable `(encoder count, distance)` pair, taken while the shaft is not moving.
 
-- [ ] **1.1 Non-blocking laser driver.**
+- [~] **1.1 Non-blocking laser driver.** Code done: protocol in `lib/M01Protocol` (unit tests: `pio test -e native`), driver in `src/LaserM01.*`. Remaining: the hardware checks listed in [vendor/m01/README.md](vendor/m01/README.md#to-verify-on-hardware-roadmap-11).
   - A UART byte parser as a state machine. Remove the blocking `readMeters()` and `delay()` from `loop()`.
   - Commands: single measurement (0x0020), continuous (0x0021), read result (0x0022), laser on/off (0x01BE), status/error (0x0000), temperature (0x0007), input voltage (0x0006).
   - A raw hex dump debug mode.
