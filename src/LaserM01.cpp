@@ -31,10 +31,10 @@ void LaserM01::poll(uint32_t nowMs) {
         Parser::Event ev;
         while (parser_.next(ev)) {
             if (ev.type == Parser::EventType::FRAME) {
-                dump("RX", ev.frame.raw, ev.frame.len);
+                dump("RX", nowMs, ev.frame.raw, ev.frame.len);
                 handleFrame(ev.frame);
             } else {
-                dump("RX!", ev.frame.raw, ev.frame.len);
+                dump("RX!", nowMs, ev.frame.raw, ev.frame.len);
                 pushEvent(LaserEvent::BAD_FRAME);
             }
         }
@@ -44,7 +44,7 @@ void LaserM01::poll(uint32_t nowMs) {
         parser_.flush();
         Parser::Event ev;
         while (parser_.next(ev)) {
-            dump("RX!", ev.frame.raw, ev.frame.len);
+            dump("RX!", nowMs, ev.frame.raw, ev.frame.len);
             pushEvent(LaserEvent::BAD_FRAME);
         }
     }
@@ -91,7 +91,7 @@ void LaserM01::poll(uint32_t nowMs) {
                 // Drop whatever the module sent while booting.
                 parser_.flush();
                 Parser::Event ev;
-                while (parser_.next(ev)) dump("RX!", ev.frame.raw, ev.frame.len);
+                while (parser_.next(ev)) dump("RX!", nowMs, ev.frame.raw, ev.frame.len);
                 state_ = State::IDLE;
                 pushEvent(LaserEvent::RESET_DONE);
             }
@@ -100,6 +100,17 @@ void LaserM01::poll(uint32_t nowMs) {
 }
 
 void LaserM01::handleFrame(const Frame& f) {
+    if (isWriteEcho(f)) {
+        ackFunc_ = f.func;
+        decodeWord(f, ackData_);
+        // A single-shot request waits for its result frame, not for an echo.
+        if (state_ == State::WAIT_REPLY && f.func == expectFunc_ && !isMeasurementFunc(f.func)) {
+            state_ = State::IDLE;
+        }
+        pushEvent(LaserEvent::ACK);
+        return;
+    }
+
     if (isMeasurementFunc(f.func)) {
         Measurement m;
         if (!decodeMeasurement(f, m)) {
@@ -151,7 +162,7 @@ void LaserM01::handleFrame(const Frame& f) {
 
 void LaserM01::send(const uint8_t* frame, size_t len) {
     if (len == 0) return;
-    dump("TX", frame, len);
+    dump("TX", millis(), frame, len);
     // write() only copies into the TX FIFO; no flush(), which would block.
     uart_->write(frame, len);
 }
@@ -180,7 +191,6 @@ bool LaserM01::sendWrite(uint16_t func, uint16_t value, uint32_t timeoutMs) {
 
 bool LaserM01::requestSingle()        { return sendWrite(FUNC_MEAS_SINGLE, 0, SINGLE_TIMEOUT_MS); }
 bool LaserM01::requestSingleLegacy()  { return sendWrite(FUNC_MEAS_RESULT, 0, SINGLE_TIMEOUT_MS); }
-bool LaserM01::readResult()           { return sendRead(FUNC_MEAS_RESULT, REG_TIMEOUT_MS); }
 bool LaserM01::setLaser(bool on)      { return sendWrite(FUNC_LASER, on ? 1 : 0, REG_TIMEOUT_MS); }
 bool LaserM01::requestStatus()        { return sendRead(FUNC_STATUS, REG_TIMEOUT_MS); }
 bool LaserM01::requestTemperature()   { return sendRead(FUNC_TEMP, REG_TIMEOUT_MS); }
@@ -238,9 +248,20 @@ bool LaserM01::takeEvent(LaserEvent& out) {
     return true;
 }
 
-void LaserM01::dump(const char* tag, const uint8_t* bytes, size_t len) {
+const char* LaserM01::busyReason() const {
+    switch (state_) {
+        case State::IDLE:       return "";
+        case State::WAIT_REPLY: return "waiting for a reply";
+        case State::CONTINUOUS: return "continuous mode, X to stop";
+        case State::RESET_LOW:
+        case State::RESET_BOOT: return "reset in progress";
+    }
+    return "";
+}
+
+void LaserM01::dump(const char* tag, uint32_t tMs, const uint8_t* bytes, size_t len) {
     if (!hexDump_ || !log_) return;
-    log_->printf("# %s", tag);
+    log_->printf("# %s t=%lu", tag, static_cast<unsigned long>(tMs));
     for (size_t i = 0; i < len; ++i) log_->printf(" %02X", bytes[i]);
     log_->println();
 }

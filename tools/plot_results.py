@@ -42,7 +42,7 @@ def write_ply(vertices, file_name):
 
 def read_measurements(file_path):
     # Firmware since roadmap 1.1: "# M seq=.. t=.. dist_mm=<mm> aux=.. func=.. enc=<count>"
-    sample_pattern = re.compile(r"^# M .*\bdist_mm=(\d+)\b.*\benc=(-?\d+)")
+    sample_pattern = re.compile(r"# M .*\bdist_mm=(\d+)\b.*\benc=(-?\d+)")
     legacy_pattern = re.compile(r"([\d.]+)\s+Enc:\s+(-?\d+)")
     distance_pattern = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
     encoder_pattern = re.compile(r"Encoder position:\s*(-?\d+)")

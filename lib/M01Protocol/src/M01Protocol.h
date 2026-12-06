@@ -128,6 +128,11 @@ struct Measurement {
 };
 bool decodeMeasurement(const Frame& f, Measurement& out);
 
+// Acknowledge of a write command: the module echoes the 9-byte write frame
+// (RW bit clear, count = 1). Observed for laser on/off (0x01BE) and continuous
+// start (0x0021). A single measurement is not echoed; its result is the reply.
+bool isWriteEcho(const Frame& f);
+
 // Two-byte register replies (count = 1): AA 80 00 <func> 00 01 <hi> <lo> <cs>.
 bool decodeWord(const Frame& f, uint16_t& out);
 // Temperature: high nibble of the first byte = sign (1 = negative), other three

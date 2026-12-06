@@ -177,6 +177,10 @@ bool decodeMeasurement(const Frame& f, Measurement& out) {
     return true;
 }
 
+bool isWriteEcho(const Frame& f) {
+    return !f.read && f.len == 9 && f.count == 1;
+}
+
 bool decodeWord(const Frame& f, uint16_t& out) {
     if (f.len != 9 || f.count != 1) return false;
     out = static_cast<uint16_t>((f.raw[6] << 8) | f.raw[7]);

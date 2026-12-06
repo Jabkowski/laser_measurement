@@ -22,13 +22,26 @@ static uint32_t loopPrevUs = 0;
 static uint32_t loopMaxUs = 0;
 
 static void printHelp() {
-    Serial.println("# Laser:  Q=single(0x20)  P=single(PoC 0x22 write)  G=read result  C=continuous  X=stop continuous");
+    Serial.println("# Laser:  Q=single(0x20)  P=single(PoC 0x22 write)  C=continuous (laser + motor)  X=stop continuous (laser + motor)");
     Serial.println("#         L=laser on  K=laser off  R=reset (ENA)  T=temp  V=voltage  E=status  I=versions  H=hex dump");
-    Serial.println("# Motor:  W=move -100  S=end continuous  D=step");
+    Serial.println("# Motor:  W=move -100  D=step  (S = same as X)");
     Serial.println("# Misc:   M=max loop period  ?=help");
 }
 
-static void busy() { Serial.println("# laser busy"); }
+static void busy() { Serial.printf("# laser busy (%s)\n", laser.busyReason()); }
+
+// Ends a continuous scan: laser and motor together.
+static void stopContinuous() {
+    const bool laserWasCont = laser.isContinuous();
+    const bool motorWasCont = ticManager.isContinuous();
+    if (!laserWasCont && !motorWasCont) {
+        Serial.println("# not in continuous mode");
+        return;
+    }
+    if (laserWasCont) laser.stopContinuous();
+    if (motorWasCont) ticManager.endContinuous();
+    Serial.println("# continuous mode stopped");
+}
 
 static void handleSerialCommand() {
     if (!Serial.available()) return;
@@ -37,7 +50,6 @@ static void handleSerialCommand() {
     switch (c) {
         case 'Q': ok = laser.requestSingle(); break;
         case 'P': ok = laser.requestSingleLegacy(); break;
-        case 'G': ok = laser.readResult(); break;
         case 'C':
             ok = laser.startContinuous();
             if (ok) {
@@ -46,8 +58,8 @@ static void handleSerialCommand() {
             }
             break;
         case 'X':
-            ok = laser.stopContinuous();
-            if (ok) ticManager.endContinuous();
+        case 'S':
+            stopContinuous();
             break;
         case 'L': ok = laser.setLaser(true); break;
         case 'K': ok = laser.setLaser(false); break;
@@ -63,7 +75,6 @@ static void handleSerialCommand() {
             Serial.printf("# hex dump %s\n", laser.hexDump() ? "on" : "off");
             break;
         case 'W': ticManager.requestMove(REQUEST_MOVE, -100); break;
-        case 'S': ticManager.endContinuous(); break;
         case 'D': ticManager.doStep(); break;
         case 'M':
             Serial.printf("# max loop period %lu us\n", static_cast<unsigned long>(loopMaxUs));
@@ -137,6 +148,9 @@ static void handleLaserOutputs() {
                 break;
             case LaserEvent::REPLY:
                 printReply(laser.lastReplyFunc());
+                break;
+            case LaserEvent::ACK:
+                Serial.printf("# laser ack func=0x%04X data=0x%04X\n", laser.lastAckFunc(), laser.lastAckData());
                 break;
         }
     }

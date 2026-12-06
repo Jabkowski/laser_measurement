@@ -62,9 +62,12 @@ The count field says 4, yet 6 data bytes follow.
 
 Use the firmware's hex dump (`H`) and record the results here:
 
-- [ ] Which command triggers a single measurement: write 0x0020 (`Q`) or the PoC's write 0x0022 (`P`). Measured reply time.
-- [ ] Whether laser on/off (0x01BE) and the measurement commands send an acknowledge frame, and its format.
-- [ ] How continuous mode stops: laser off (`X`), any other command, or only on its own. Time until it stops on its own.
+- [x] Single measurement: **both** write 0x0020 (`Q`) and write 0x0022 (`P`) return one 13-byte result frame, with the func of the command sent (log 2026-12-06).
+- [ ] Single-shot reply time: read it from the `t=` of the `# TX` / `# RX` hex dump lines.
+- [x] Acknowledge: laser on/off (0x01BE) and continuous start (0x0021) are echoed byte for byte. A single measurement is not echoed; its result frame is the reply. Read 0x0022 (read result) gets **no reply at all**, so the firmware does not use it.
+- [x] Continuous mode stops on its own after **455 frames** (about 160.8 s), measured twice. Frame period 337–371 ms (mean 354 ms). The driver restarts it after 4 s without frames (datasheet max measurement time).
+- [ ] Whether laser off (`X`) stops continuous mode.
 - [ ] Error frames: format of the reply when there is no target or the signal is too weak.
-- [ ] Bytes 10–11 of the result frame: at a fixed distance, compare a white wall, the wall covered with dark cloth, and the target tilted at about 60° (about 20 shots each). If the value follows the return strength while the distance stays, it is signal quality.
-- [ ] Register read reply time (the driver's `REG_TIMEOUT_MS` = 200 ms is a guess).
+- [ ] Bytes 10–11 of the result frame: every value seen so far is valid BCD (0x0023–0x0124). In continuous mode it drifted from about 0x0120 down to 0x0083 over 5 min at a fixed target. Still to test: at a fixed distance, compare a white wall, the wall covered with dark cloth, and the target tilted at about 60° (about 20 shots each). If the value follows the return strength while the distance stays, it is signal quality.
+- [ ] Register read reply time (the driver's `REG_TIMEOUT_MS` = 200 ms is a guess; all reads 0x0000/06/07/0A/0C replied within it).
+- [x] Register values on the prototype: 22.0 °C, 3370 mV, status `0x5555` (meaning unknown), HW version 2502, SW version 2503.

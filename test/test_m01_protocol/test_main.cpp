@@ -200,6 +200,27 @@ void test_overflow_on_huge_count() {
     TEST_ASSERT_FALSE(p.midFrame());
 }
 
+void test_continuous_echo_is_ack_not_measurement() {
+    // Observed on hardware right after the continuous start command.
+    const uint8_t echo[] = {0xAA, 0x00, 0x00, 0x21, 0x00, 0x01, 0x00, 0x00, 0x22};
+    Parser p;
+    feedAll(p, echo, sizeof(echo));
+    Parser::Event ev;
+    TEST_ASSERT_TRUE(p.next(ev));
+    TEST_ASSERT_EQUAL(Parser::EventType::FRAME, ev.type);
+    TEST_ASSERT_TRUE(isWriteEcho(ev.frame));
+    Measurement m;
+    TEST_ASSERT_FALSE(decodeMeasurement(ev.frame, m));
+    // Register replies and measurement results are not echoes.
+    Parser p2;
+    feedAll(p2, TEMP_REPLY, sizeof(TEMP_REPLY));
+    feedAll(p2, MEAS, sizeof(MEAS));
+    TEST_ASSERT_TRUE(p2.next(ev));
+    TEST_ASSERT_FALSE(isWriteEcho(ev.frame));
+    TEST_ASSERT_TRUE(p2.next(ev));
+    TEST_ASSERT_FALSE(isWriteEcho(ev.frame));
+}
+
 void test_invalid_bcd_rejected() {
     uint8_t f[13];
     memcpy(f, MEAS, 13);
@@ -228,6 +249,7 @@ int main() {
     RUN_TEST(test_split_feed_one_byte_at_a_time);
     RUN_TEST(test_flush_reports_truncated);
     RUN_TEST(test_overflow_on_huge_count);
+    RUN_TEST(test_continuous_echo_is_ack_not_measurement);
     RUN_TEST(test_invalid_bcd_rejected);
     return UNITY_END();
 }

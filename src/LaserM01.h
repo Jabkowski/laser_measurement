@@ -26,7 +26,8 @@ enum class LaserEvent : uint8_t {
     CONT_STALLED,   // continuous mode: no frame for CONT_STALL_MS
     CONT_RESTARTED, // auto-restart re-sent the continuous command
     BAD_FRAME,      // checksum error / overflow / truncated frame / junk bytes
-    REPLY,          // a non-measurement reply arrived (temp, voltage, status, ...)
+    REPLY,          // a register reply arrived (temp, voltage, status, version)
+    ACK,            // the module echoed a write command (see lastAckFunc())
     RESET_DONE,     // power-cycle finished
 };
 
@@ -40,7 +41,6 @@ public:
     // Requests. Each returns false if the driver is busy (not IDLE).
     bool requestSingle();          // write 0x0020: single measurement (vendor docs)
     bool requestSingleLegacy();    // write 0x0022 with data 0: what the PoC sent as "quick"
-    bool readResult();             // read 0x0022: last measurement result
     bool startContinuous();        // write 0x0021
     bool setLaser(bool on);        // write 0x01BE
     bool requestStatus();          // read 0x0000
@@ -66,6 +66,10 @@ public:
     bool isContinuous() const { return state_ == State::CONTINUOUS; }
     uint16_t lastTimeoutFunc() const { return timeoutFunc_; }
     uint16_t lastReplyFunc() const { return replyFunc_; }  // func of the last REPLY event
+    uint16_t lastAckFunc() const { return ackFunc_; }      // func of the last ACK event
+    uint16_t lastAckData() const { return ackData_; }      // data word of the last ACK event
+    // Why a request was refused, for the user. Empty string when IDLE.
+    const char* busyReason() const;
     const m01::Parser::Stats& parserStats() const { return parser_.stats(); }
 
     // Last register replies; the *Ms fields are 0 until a reply arrives.
@@ -96,7 +100,7 @@ private:
     bool sendWrite(uint16_t func, uint16_t value, uint32_t timeoutMs);
     void expect(uint16_t func, uint32_t timeoutMs);
     void handleFrame(const m01::Frame& f);
-    void dump(const char* tag, const uint8_t* bytes, size_t len);
+    void dump(const char* tag, uint32_t tMs, const uint8_t* bytes, size_t len);
     void pushEvent(LaserEvent e);
 
     HardwareSerial* uart_ = nullptr;
@@ -112,6 +116,8 @@ private:
     uint32_t nowMs_ = 0;
     uint16_t timeoutFunc_ = 0;
     uint16_t replyFunc_ = 0;
+    uint16_t ackFunc_ = 0;
+    uint16_t ackData_ = 0;
     bool autoRestart_ = false;
     bool hexDump_ = false;
     uint32_t seq_ = 0;
