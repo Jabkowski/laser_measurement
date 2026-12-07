@@ -27,7 +27,8 @@ Goal: every sample is a provable `(encoder count, distance)` pair, taken while t
   - Commands: single measurement (0x0020), continuous (0x0021), read result (0x0022), laser on/off (0x01BE), status/error (0x0000), temperature (0x0007), input voltage (0x0006).
   - A raw hex dump debug mode.
   - **Verify the 13-byte result frame.** Bytes 6–9 are the BCD distance. Bytes 10–11 are probably signal quality, but this is not in the docs. Confirm by covering or angling the target.
-- [ ] **1.2 Motor control fixes** (`TicManager`).
+- [~] **1.2 Motor control fixes.** `TicManager` replaced by `src/Motor.*` and a line command parser (`en`, `de`, `mv`, `mt`, `stop`, `zero`, `ms`). Built; **to be tested on the prototype.**
+  Decisions (2026-12-06/07): soft limits ±850 µsteps around 0 (cable loop, see `hw_config.h`); the Tic command timeout stays disabled on purpose, so the firmware sends no keep-alive; the Tic step mode is checked against `TIC_MICROSTEPS` at boot; after an ESP32-only reset the Tic keeps its position, so the firmware reports it and never zeroes it on its own.
   - Detect the end of a move with `getCurrentPosition() == target`, not `getTargetPosition()`.
   - Keep the motor energized for the whole scan. Energize and de-energize only through explicit commands.
   - Take the limits from config. At 1/8 microstepping, one revolution is 1600 µsteps.

@@ -59,6 +59,20 @@ static constexpr uint8_t  TIC_I2C_ADDR  = 0x0F;
 static constexpr int32_t MOTOR_FULL_STEPS_PER_REV = 200;
 static constexpr int32_t TIC_MICROSTEPS           = 8;
 static constexpr int32_t MOTOR_USTEPS_PER_REV     = MOTOR_FULL_STEPS_PER_REV * TIC_MICROSTEPS;  // 1600
+// The firmware reads the step mode from the Tic at startup and refuses to move
+// if it does not match TIC_MICROSTEPS.
+
+// Soft limits of the Tic position, in microsteps around position 0.
+// Mechanical reason: the laser cable loop allows about one free turn, so 0 must
+// be the shaft position with the cable in its neutral (centred) position.
+// Range chosen 2026-12-06: one full revolution (1600) for E1/E2 plus a margin.
+// This is a mechanical safety limit, not a calibration value.
+static constexpr int32_t MOTOR_LIMIT_MIN = -850;
+static constexpr int32_t MOTOR_LIMIT_MAX =  850;
+
+// Tic command timeout: DISABLED on purpose in the Tic settings (Tic Control
+// Center). The firmware therefore sends no keep-alive commands, and the motor
+// keeps holding its position if the ESP32 resets or stops talking.
 
 // Encoder counts per revolution (full quadrature) are NOT defined here yet:
 // the value must come from measurement (docs/CALIBRATION_PROCEDURE.md, E1).
