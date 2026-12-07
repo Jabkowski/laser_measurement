@@ -16,6 +16,30 @@ void printMotorRefused(Motor::Result r) {
     }
 }
 
+void zeroReference(const char* source) {
+    if (pocscan::active()) {
+        Serial.printf("# zero refused (%s): continuous scan running\n", source);
+        return;
+    }
+    const long encBefore = encCount();
+    const long posBefore = static_cast<long>(motor.position());
+    const Motor::Result r = motor.setZero();
+    if (r == Motor::Result::BUSY) {
+        Serial.printf("# zero refused (%s): motor moving\n", source);
+        return;
+    }
+    if (r != Motor::Result::OK && r != Motor::Result::NO_TIC) {
+        Serial.printf("# zero refused (%s): %s\n", source, Motor::resultText(r));
+        return;
+    }
+    encoder.setCount(0);  // right after the Tic, so both refer to the same shaft position
+    if (r == Motor::Result::NO_TIC) {
+        Serial.printf("# zero set (%s), encoder only (no Tic) enc_before=%ld\n", source, encBefore);
+    } else {
+        Serial.printf("# zero set (%s) enc_before=%ld pos_before=%ld\n", source, encBefore, posBefore);
+    }
+}
+
 // Prints the result of a motor command; returns true on OK.
 static bool motorReport(Motor::Result r, const char* what) {
     if (r != Motor::Result::OK) {
@@ -32,7 +56,7 @@ void printHelp() {
     Serial.println("#         L=laser on  K=laser off  R=reset (ENA)  T=temp  V=voltage  E=status  I=versions  H=hex dump  (S = same as X)");
     Serial.printf("# Motor:  en / de = energize / de-energize   mv <n> = move by n usteps   mt <pos> = move to pos (%ld..%ld)\n",
                   static_cast<long>(MOTOR_LIMIT_MIN), static_cast<long>(MOTOR_LIMIT_MAX));
-    Serial.println("#         stop = halt and hold   zero = set position to 0   ms = motor status");
+    Serial.println("#         stop = halt and hold   zero = encoder + Tic position = 0 (also the zero button)   ms = motor status");
     Serial.println("# Test:   Z=cycle the method X uses to stop continuous mode");
     Serial.println("# Misc:   M=max loop period  ?=help");
 }
@@ -77,6 +101,7 @@ static void handleLetterCommand(char c) {
 }
 
 static void printMotorStatus() {
+    Serial.printf("# home_sw=%s enc=%ld\n", homeSwitch.pressed() ? "pressed" : "released", encCount());
     Motor::Status s;
     if (!motor.readStatus(s)) {
         Serial.println("# motor: no Tic on I2C");
@@ -144,7 +169,7 @@ static void handleWordCommand(char* line) {
         pocscan::cancel();
         motorReport(motor.stop(), "stopped, holding");
     } else if (strcmp(cmd, "zero") == 0) {
-        motorReport(motor.setZero(), "position set to 0,");
+        zeroReference("command");
     } else if (strcmp(cmd, "ms") == 0) {
         printMotorStatus();
     } else {

@@ -36,7 +36,7 @@ The scan plane is parallel to the back panel, so the beam sweeps the inner white
 1. Measure the inner W and H of the niche with the best available tool, at 3 places along each wall. Write down the spread; it shows how straight and parallel the walls are.
 2. Check that the motor shaft is perpendicular to the back panel. Use a square, or check that the laser spot stays at the same height above the back panel on all four walls. A tilted plane makes the beam hit the back panel or leave the frame, and it stretches dimensions by 1/cos(tilt).
 3. Measure r₀ mechanically, as far as possible: the distance from the rotation axis to the laser's reference face (front edge of the module). This gives a starting value for calibration.
-4. Zero the encoder manually at a marked reference angle, for example beam pointing at the bottom wall, perpendicular.
+4. Zero the encoder manually at a marked reference angle, for example beam pointing at the bottom wall, perpendicular. Turn the shaft to the mark, then press the zero button (GPIO32) or send `zero`. This zeroes the encoder and the Tic position together. Log the `enc_before` value it prints: repeated zeroing at the same mark gives the repeatability of the manual reference.
 
 **Result:** W = ___, H = ___, wall spread = ___, r₀ (mechanical) = ___, tilt check = ___
 

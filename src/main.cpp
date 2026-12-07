@@ -17,6 +17,7 @@ HardwareSerial LZR(2);
 LaserM01 laser;
 ESP32Encoder encoder;
 Motor motor(TIC_I2C_ADDR);
+HomeSwitch homeSwitch;
 
 // Loop timing statistics, for checking that nothing blocks (command 'M').
 static uint32_t loopPrevUs = 0;
@@ -149,6 +150,9 @@ void setup() {
 
     motor.begin(Serial);
 
+    homeSwitch.begin();
+    if (homeSwitch.pressed()) Serial.println("# home switch pressed at boot");
+
     Serial.println("\n# M01 ready");
     printHelp();
     loopPrevUs = micros();
@@ -163,6 +167,8 @@ void loop() {
     const uint32_t nowMs = millis();
     motor.poll(nowMs);
     laser.poll(nowMs);
+    homeSwitch.poll(nowMs);
+    if (homeSwitch.takePress()) zeroReference("button");
     consolePoll();
     handleMotorEvents();
     handleLaserOutputs();

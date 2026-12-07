@@ -24,6 +24,13 @@ static constexpr int PIN_ENC_B = 35;
 static constexpr int PIN_I2C_SDA = 21;
 static constexpr int PIN_I2C_SCL = 22;
 
+// --- Zero button (added 2026-12-07) ---
+// Manual push button from GPIO32 to GND, no RC filter: the internal pull-up is
+// used and contact bounce is handled in software (src/HomeSwitch.h).
+static constexpr int PIN_HOME_SW = 32;
+static constexpr bool HOME_SW_INTERNAL_PULLUP = true;
+#define HAS_HOME_SW 1
+
 #elif defined(HW_PCB)
 
 // Pin map from the KiCad schematic (~/Workspace/pcb_laser/laser_pcb).
@@ -39,11 +46,15 @@ static constexpr int PIN_I2C_SDA = 21;    // shared with the OLED header
 static constexpr int PIN_I2C_SCL = 22;
 
 static constexpr int PIN_HOME_SW  = 32;   // D2F-01F home switch, RC-filtered
+static constexpr bool HOME_SW_INTERNAL_PULLUP = false;  // external pull-up on the board
+#define HAS_HOME_SW 1
 static constexpr int PIN_LED_STAT = 4;
 
 #else
 #error "No hardware selected: build with -DHW_PROTO or -DHW_PCB (see platformio.ini)"
 #endif
+
+// The home/zero switch is active LOW on both boards (closed = GPIO pulled to GND).
 
 // --- Common to all boards ---
 static constexpr uint32_t SERIAL_BAUD   = 115200;  // USB serial monitor

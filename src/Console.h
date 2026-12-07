@@ -8,6 +8,10 @@
 void consolePoll();  // call on every loop() pass
 void printHelp();
 
+// Sets the angle reference: encoder count and Tic position both become 0.
+// Used by the zero button and the 'zero' command. Refused while the motor moves.
+void zeroReference(const char* source);
+
 // Shared messages.
 void printLaserBusy();
 void printMotorRefused(Motor::Result r);

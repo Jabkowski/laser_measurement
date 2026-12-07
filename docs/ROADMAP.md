@@ -34,6 +34,8 @@ Goal: every sample is a provable `(encoder count, distance)` pair, taken while t
   - Take the limits from config. At 1/8 microstepping, one revolution is 1600 µsteps.
   - Tic command timeout is currently disabled in the Tic settings. Record this as a deliberate choice.
 - [ ] **1.3 Encoder.** Enable the glitch filter (`encoder.setFilter(...)`). Read the count exactly at sample events. Add a command to zero it (zeroing is manual until the home switch exists).
+  - [x] Zero: the `zero` command and a manual push button on GPIO32 (prototype, added 2026-12-07) both zero the encoder and the Tic position together, at standstill. The button is debounced in software (`lib/Debounce`, unit-tested).
+  - [ ] Glitch filter, and reading the count at sample events.
 - [ ] **1.4 Machine-readable output.** One line per sample, for example:
   ```
   S,<seq>,<t_ms>,<enc_before>,<enc_after>,<tic_pos>,<dist_mm>,<quality>
@@ -95,7 +97,7 @@ Stop-and-measure is the reference. A fast mode is accepted only if, on the niche
 ## Phase 6: PCB migration (after the PCB is assembled)
 
 - [ ] Add the `pcb` env with the new pin map: encoder A/B swapped, laser RX/TX swapped, no laser ENA, home switch on GPIO32, status LED on GPIO4.
-- [ ] Homing routine on the D2F-01F switch, and a repeatable angle zero. Measure homing repeatability with the encoder.
+- [ ] Homing routine on the D2F-01F switch, and a repeatable angle zero. GPIO32 input handling (`src/HomeSwitch.*`) already exists from the prototype button; only the motor search routine is new. Measure homing repeatability with the encoder.
 - [ ] Re-run E1 and E5 to confirm nothing changed.
 
 ## Phase 7: BLE and phone app
