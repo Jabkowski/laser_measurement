@@ -27,12 +27,15 @@ Goal: every sample is a provable `(encoder count, distance)` pair, taken while t
   - Commands: single measurement (0x0020), continuous (0x0021), read result (0x0022), laser on/off (0x01BE), status/error (0x0000), temperature (0x0007), input voltage (0x0006).
   - A raw hex dump debug mode.
   - **Verify the 13-byte result frame.** Bytes 6–9 are the BCD distance. Bytes 10–11 are probably signal quality, but this is not in the docs. Confirm by covering or angling the target.
-- [ ] **1.2 Motor control fixes** (`TicManager`).
+- [x] **1.2 Motor control fixes.** `TicManager` replaced by `src/Motor.*` and a line command parser (`en`, `de`, `mv`, `mt`, `stop`, `zero`, `ms`). Tested on the prototype on 2026-12-08: energize, relative/absolute moves, 1 µstep moves and soft limits work; the encoder follows at about 2.5 counts/µstep.
+  Decisions (2026-12-06/07): soft limits ±850 µsteps around 0 (cable loop, see `hw_config.h`); the Tic command timeout stays disabled on purpose, so the firmware sends no keep-alive; the Tic step mode is checked against `TIC_MICROSTEPS` at boot; after an ESP32-only reset the Tic keeps its position, so the firmware reports it and never zeroes it on its own.
   - Detect the end of a move with `getCurrentPosition() == target`, not `getTargetPosition()`.
   - Keep the motor energized for the whole scan. Energize and de-energize only through explicit commands.
   - Take the limits from config. At 1/8 microstepping, one revolution is 1600 µsteps.
-  - Tic command timeout is currently disabled in the Tic settings. Record this as a deliberate choice.
+  - Tic command timeout must be disabled in the Tic settings (deliberate choice). Found enabled (~2 s) on the prototype on 2026-12-08: the Tic de-energized the motor about 2 s after every command (errors 0x00C0). The firmware now reads this setting at boot and refuses moves if it is not 0 (`ms` shows `cmd_timeout`). It also sends "Reset command timeout" at boot and on `de`, to clear the CommandTimeout bit latched at Tic startup.
 - [ ] **1.3 Encoder.** Enable the glitch filter (`encoder.setFilter(...)`). Read the count exactly at sample events. Add a command to zero it (zeroing is manual until the home switch exists).
+  - [x] Zero: the `zero` command and a manual push button on GPIO32 (prototype, added 2026-12-07) both zero the encoder and the Tic position together, at standstill. The button is debounced in software (`lib/Debounce`, unit-tested).
+  - [ ] Glitch filter, and reading the count at sample events.
 - [ ] **1.4 Machine-readable output.** One line per sample, for example:
   ```
   S,<seq>,<t_ms>,<enc_before>,<enc_after>,<tic_pos>,<dist_mm>,<quality>
@@ -94,7 +97,7 @@ Stop-and-measure is the reference. A fast mode is accepted only if, on the niche
 ## Phase 6: PCB migration (after the PCB is assembled)
 
 - [ ] Add the `pcb` env with the new pin map: encoder A/B swapped, laser RX/TX swapped, no laser ENA, home switch on GPIO32, status LED on GPIO4.
-- [ ] Homing routine on the D2F-01F switch, and a repeatable angle zero. Measure homing repeatability with the encoder.
+- [ ] Homing routine on the D2F-01F switch, and a repeatable angle zero. GPIO32 input handling (`src/HomeSwitch.*`) already exists from the prototype button; only the motor search routine is new. Measure homing repeatability with the encoder.
 - [ ] Re-run E1 and E5 to confirm nothing changed.
 
 ## Phase 7: BLE and phone app

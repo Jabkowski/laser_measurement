@@ -2,101 +2,51 @@
 // Hardware constants: include/hw_config.h
 // Laser protocol: lib/M01Protocol, non-blocking driver: src/LaserM01.h
 //
-// loop() never blocks. Serial commands are single characters (a line protocol
-// comes with roadmap 1.4). Every line that is not a sample starts with '#'.
+// loop() never blocks. Serial commands: src/Console.h. Every output line that
+// is not a sample starts with '#'.
 
 #include <Arduino.h>
 #include <ESP32Encoder.h>
 
-#include "LaserM01.h"
-#include "TicManager.h"
+#include "App.h"
+#include "Console.h"
+#include "PocScan.h"
 #include "hw_config.h"
 
 HardwareSerial LZR(2);
 LaserM01 laser;
 ESP32Encoder encoder;
-TicManager ticManager(TIC_I2C_ADDR);
+Motor motor(TIC_I2C_ADDR);
+HomeSwitch homeSwitch;
 
 // Loop timing statistics, for checking that nothing blocks (command 'M').
 static uint32_t loopPrevUs = 0;
 static uint32_t loopMaxUs = 0;
 
-static void printHelp() {
-    Serial.println("# Laser:  Q=single(0x20)  P=single(PoC 0x22 write)  C=continuous (laser + motor)  X=stop continuous (laser + motor)");
-    Serial.println("#         L=laser on  K=laser off  R=reset (ENA)  T=temp  V=voltage  E=status  I=versions  H=hex dump");
-    Serial.println("# Motor:  W=move -100  D=step  (S = same as X)");
-    Serial.println("# Test:   Z=cycle the method X uses to stop continuous mode");
-    Serial.println("# Misc:   M=max loop period  ?=help");
+uint32_t takeLoopMaxUs() {
+    const uint32_t v = loopMaxUs;
+    loopMaxUs = 0;
+    return v;
 }
 
-static void busy() { Serial.printf("# laser busy (%s)\n", laser.busyReason()); }
-
-// Ends a continuous scan: laser and motor together.
-static void stopContinuous() {
-    const bool laserWasCont = laser.isContinuous();
-    const bool motorWasCont = ticManager.isContinuous();
-    if (!laserWasCont && !motorWasCont) {
-        Serial.println("# not in continuous mode");
-        return;
-    }
-    if (motorWasCont) ticManager.endContinuous();
-    if (laserWasCont) {
-        laser.stopContinuous();
-        Serial.printf("# continuous stop sent (%s), watching for frames for %lu ms\n",
-                      LaserM01::stopMethodName(laser.stopMethod()),
-                      static_cast<unsigned long>(LaserM01::CONT_STALL_MS));
-    } else {
-        Serial.println("# motor continuous mode stopped");
-    }
-}
-
-static void handleSerialCommand() {
-    if (!Serial.available()) return;
-    const char c = toupper(static_cast<unsigned char>(Serial.read()));
-    bool ok = true;
-    switch (c) {
-        case 'Q': ok = laser.requestSingle(); break;
-        case 'P': ok = laser.requestSingleLegacy(); break;
-        case 'C':
-            ok = laser.startContinuous();
-            if (ok) {
-                Serial.println("# continuous mode started");
-                ticManager.requestMove(REQUEST_CONTINUOUS, 1);
-            }
-            break;
-        case 'X':
-        case 'S':
-            stopContinuous();
-            break;
-        case 'Z': {  // test aid: choose how X stops continuous mode
-            const auto next = static_cast<uint8_t>(laser.stopMethod()) + 1;
-            laser.setStopMethod(static_cast<StopMethod>(next % static_cast<uint8_t>(StopMethod::COUNT)));
-            Serial.printf("# stop method: %s\n", LaserM01::stopMethodName(laser.stopMethod()));
-            break;
+static void handleMotorEvents() {
+    MotorEvent e;
+    while (motor.takeEvent(e)) {
+        switch (e) {
+            case MotorEvent::MOVE_DONE:
+                if (!pocscan::active()) {  // continuous steps (one per frame) are not reported
+                    Serial.printf("# motor move done pos=%ld t=%lu ms enc=%ld\n", static_cast<long>(motor.position()),
+                                  static_cast<unsigned long>(motor.lastMoveMs()), encCount());
+                }
+                break;
+            case MotorEvent::ERROR:
+                pocscan::cancel();
+                Serial.printf("# motor ERROR errors=0x%04X i2c_err=%u pos=%ld enc=%ld (see 'ms', recover with 'de')\n",
+                              motor.lastErrorStatus(), motor.lastI2cError(), static_cast<long>(motor.position()),
+                              encCount());
+                break;
         }
-        case 'L': ok = laser.setLaser(true); break;
-        case 'K': ok = laser.setLaser(false); break;
-        case 'R':
-            if (!laser.reset()) Serial.println("# laser power-cycle not available on this board");
-            break;
-        case 'T': ok = laser.requestTemperature(); break;
-        case 'V': ok = laser.requestVoltage(); break;
-        case 'E': ok = laser.requestStatus(); break;
-        case 'I': ok = laser.requestVersion(m01::FUNC_HW_VER); break;  // SW version follows on reply
-        case 'H':
-            laser.setHexDump(!laser.hexDump());
-            Serial.printf("# hex dump %s\n", laser.hexDump() ? "on" : "off");
-            break;
-        case 'W': ticManager.requestMove(REQUEST_MOVE, -100); break;
-        case 'D': ticManager.doStep(); break;
-        case 'M':
-            Serial.printf("# max loop period %lu us\n", static_cast<unsigned long>(loopMaxUs));
-            loopMaxUs = 0;
-            break;
-        case '?': printHelp(); break;
-        default: break;  // ignore CR/LF and unknown keys
     }
-    if (!ok) busy();
 }
 
 static void printReply(uint16_t func) {
@@ -128,15 +78,14 @@ static void printReply(uint16_t func) {
 static void handleLaserOutputs() {
     LaserMeasurement m;
     while (laser.takeMeasurement(m)) {
-        const long enc = static_cast<long>(encoder.getCount());
+        const long enc = encCount();
         // Temporary format until roadmap 1.4 defines the sample line.
         // sig=-1 means bytes 10-11 were not valid BCD.
         Serial.printf("# M seq=%lu t=%lu dist_mm=%lu sig=%d func=0x%04X enc=%ld\n",
                       static_cast<unsigned long>(m.seq), static_cast<unsigned long>(m.tRxMs),
                       static_cast<unsigned long>(m.distMm),
                       m.signal == m01::SIGNAL_INVALID ? -1 : static_cast<int>(m.signal), m.func, enc);
-        // PoC scan (roadmap phase 4, variant A): step on every continuous frame.
-        if (laser.isContinuous()) ticManager.doStep();
+        pocscan::onLaserFrame();
     }
 
     LaserEvent e;
@@ -199,8 +148,10 @@ void setup() {
     encoder.attachFullQuad(PIN_ENC_A, PIN_ENC_B);
     encoder.setCount(0);
 
-    ticManager.begin();
-    ticManager.setLimits(-50, 2200);  // PoC limits, moved to config in roadmap 1.2
+    motor.begin(Serial);
+
+    homeSwitch.begin();
+    if (homeSwitch.pressed()) Serial.println("# home switch pressed at boot");
 
     Serial.println("\n# M01 ready");
     printHelp();
@@ -213,8 +164,12 @@ void loop() {
     if (dt > loopMaxUs) loopMaxUs = dt;
     loopPrevUs = nowUs;
 
-    ticManager.Run();
-    laser.poll(millis());
-    handleSerialCommand();
+    const uint32_t nowMs = millis();
+    motor.poll(nowMs);
+    laser.poll(nowMs);
+    homeSwitch.poll(nowMs);
+    if (homeSwitch.takePress()) zeroReference("button");
+    consolePoll();
+    handleMotorEvents();
     handleLaserOutputs();
 }
