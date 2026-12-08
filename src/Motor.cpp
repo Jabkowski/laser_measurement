@@ -28,6 +28,10 @@ static_assert(TIC_MICROSTEPS == 1 || TIC_MICROSTEPS == 2 || TIC_MICROSTEPS == 4 
                   TIC_MICROSTEPS == 16 || TIC_MICROSTEPS == 32 || TIC_MICROSTEPS == 64 ||
                   TIC_MICROSTEPS == 128 || TIC_MICROSTEPS == 256,
               "TIC_MICROSTEPS must be a step mode the Tic supports");
+// Tic settings (EEPROM) layout, from the "Settings reference" section of the
+// Tic user's guide: command timeout, uint16 little-endian, in ms, 0 = disabled.
+constexpr uint8_t TIC_SETTING_COMMAND_TIMEOUT = 0x09;
+
 static_assert(MOTOR_LIMIT_MIN < 0 && MOTOR_LIMIT_MAX > 0, "position 0 must lie inside the soft limits");
 
 }  // namespace
@@ -60,6 +64,10 @@ void Motor::begin(Print& log) {
     }
 
     tic_.deenergize();  // documented start state: OFF
+    // The CommandTimeout error bit can be latched from Tic startup, and only a
+    // "Reset command timeout" command clears it (the timeout itself is disabled
+    // in the Tic settings, so no keep-alive is needed after this).
+    tic_.resetCommandTimeout();
     state_ = State::OFF;
 
     stepModeOk_ = (stepMode == expectedStepMode());
@@ -69,6 +77,20 @@ void Motor::begin(Print& log) {
                    static_cast<long>(TIC_MICROSTEPS));
         state_ = State::ERROR;
     }
+
+    // The firmware sends no keep-alive, so the Tic command timeout must be
+    // disabled in the Tic settings (roadmap 1.2 decision). If it is enabled,
+    // the Tic de-energizes the motor a moment after every command.
+    uint8_t buf[2] = {0, 0};
+    tic_.getSetting(TIC_SETTING_COMMAND_TIMEOUT, sizeof(buf), buf);
+    cmdTimeoutMs_ = static_cast<uint16_t>(buf[0] | (buf[1] << 8));
+    if (tic_.getLastError() == 0 && cmdTimeoutMs_ != 0) {
+        log.printf("# motor: ERROR Tic command timeout is enabled (%u ms): moves refused. "
+                   "Disable it in Tic Control Center and apply settings\n",
+                   static_cast<unsigned>(cmdTimeoutMs_));
+        state_ = State::ERROR;
+    }
+
     if (tic_.getLastError() != 0) {
         i2cErr_ = tic_.getLastError();
         log.printf("# motor: ERROR I2C error %u during startup\n", i2cErr_);
@@ -136,7 +158,7 @@ Motor::Result Motor::checkReady() const {
 
 Motor::Result Motor::energize() {
     if (state_ == State::ABSENT) return Result::NO_TIC;
-    if (state_ == State::ERROR || !stepModeOk_) return Result::TIC_ERROR;
+    if (state_ == State::ERROR || !configOk()) return Result::TIC_ERROR;
     if (state_ != State::OFF) return Result::OK;  // already energized
     tic_.exitSafeStart();
     tic_.energize();
@@ -155,6 +177,7 @@ Motor::Result Motor::energize() {
 Motor::Result Motor::deenergize() {
     if (state_ == State::ABSENT) return Result::NO_TIC;
     tic_.deenergize();
+    tic_.resetCommandTimeout();  // see begin()
     const int32_t p = tic_.getCurrentPosition();
     if (tic_.getLastError() != 0) {
         i2cErr_ = tic_.getLastError();
@@ -164,8 +187,8 @@ Motor::Result Motor::deenergize() {
     pos_ = p;
     target_ = p;
     i2cErr_ = 0;
-    // A step mode mismatch is a configuration error: it stays until fixed.
-    state_ = stepModeOk_ ? State::OFF : State::ERROR;
+    // A Tic settings mismatch is a configuration error: it stays until fixed.
+    state_ = configOk() ? State::OFF : State::ERROR;
     return Result::OK;
 }
 

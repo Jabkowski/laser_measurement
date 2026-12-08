@@ -110,9 +110,10 @@ static void printMotorStatus() {
     Serial.printf("# motor state=%s pos=%ld target=%ld energized=%d position_uncertain=%d op_state=%u enc=%ld\n",
                   Motor::stateName(motor.state()), static_cast<long>(s.currentPos), static_cast<long>(s.targetPos),
                   s.energized ? 1 : 0, s.positionUncertain ? 1 : 0, s.operationState, encCount());
-    Serial.printf("# motor errors=0x%04X occurred=0x%08lX i2c_err=%u step_mode=%u%s limits=%ld..%ld\n",
+    Serial.printf("# motor errors=0x%04X occurred=0x%08lX i2c_err=%u step_mode=%u%s cmd_timeout=%u ms%s limits=%ld..%ld\n",
                   s.errorStatus, static_cast<unsigned long>(s.errorsOccurred), s.i2cError, s.stepMode,
-                  motor.stepModeOk() ? "" : " (MISMATCH)", static_cast<long>(MOTOR_LIMIT_MIN),
+                  motor.stepModeOk() ? "" : " (MISMATCH)", static_cast<unsigned>(motor.cmdTimeoutMs()),
+                  motor.cmdTimeoutMs() == 0 ? "" : " (MUST BE 0)", static_cast<long>(MOTOR_LIMIT_MIN),
                   static_cast<long>(MOTOR_LIMIT_MAX));
     // Tic units: speed in microsteps per 10000 s, acceleration in microsteps per 100 s^2.
     Serial.printf("# motor max_speed=%lu.%04lu ustep/s max_accel=%lu.%02lu max_decel=%lu.%02lu ustep/s2 vin=%u mV current_limit=%u mA\n",
@@ -202,6 +203,9 @@ void consolePoll() {
             }
             len = 0;
             overflow = false;
+        } else if (c == '\b' || c == 0x7F) {
+            // The PlatformIO monitor sends the line raw, including backspace/DEL.
+            if (len > 0 && !overflow) --len;
         } else if (len < sizeof(line) - 1) {
             line[len++] = c;
         } else {

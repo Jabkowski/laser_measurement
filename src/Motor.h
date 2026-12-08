@@ -28,7 +28,8 @@ public:
         OFF,      // de-energized
         HOLDING,  // energized, not moving
         MOVING,   // energized, target not reached yet
-        ERROR,    // Tic error, I2C error, or step mode mismatch; use deenergize() to recover
+        ERROR,    // Tic error, I2C error, or Tic settings mismatch (step mode, command
+                  // timeout); use deenergize() to recover from the first two
     };
 
     enum class Result : uint8_t {
@@ -37,7 +38,7 @@ public:
         OUT_OF_LIMITS,   // target outside [MOTOR_LIMIT_MIN, MOTOR_LIMIT_MAX]
         NOT_ENERGIZED,   // the command needs the motor energized (state HOLDING)
         NO_TIC,          // Tic not found at startup
-        TIC_ERROR,       // the motor is in ERROR, or the step mode does not match the config
+        TIC_ERROR,       // the motor is in ERROR, or the Tic settings do not match the config
     };
 
     struct Status {
@@ -79,6 +80,8 @@ public:
     uint16_t lastErrorStatus() const { return errStatus_; }
     uint8_t lastI2cError() const { return i2cErr_; }
     bool stepModeOk() const { return stepModeOk_; }
+    uint16_t cmdTimeoutMs() const { return cmdTimeoutMs_; }  // Tic setting read at startup; must be 0
+    bool configOk() const { return stepModeOk_ && cmdTimeoutMs_ == 0; }
 
     static const char* stateName(State s);
     static const char* resultText(Result r);
@@ -96,6 +99,7 @@ private:
     TicI2C tic_;
     State state_ = State::ABSENT;
     bool stepModeOk_ = false;
+    uint16_t cmdTimeoutMs_ = 0;
     int32_t pos_ = 0;
     int32_t target_ = 0;
     uint32_t nowMs_ = 0;
