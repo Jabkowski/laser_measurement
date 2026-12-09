@@ -41,7 +41,10 @@ def write_ply(vertices, file_name):
 
 
 def read_measurements(file_path):
-    # Firmware since roadmap 1.1: "# M seq=.. t=.. dist_mm=<mm> aux=.. func=.. enc=<count>"
+    # Firmware since roadmap 1.4 (lib/SampleFormat), after an optional monitor time prefix:
+    # "S,<seq>,<t_req_ms>,<t_rx_ms>,<enc_before>,<enc_after>,<tic_pos>,<dist_mm>,<quality>"
+    s_line_pattern = re.compile(r"(?:^|\s)S,\d+,\d+,\d+,(-?\d+),(-?\d+),-?\d+,(\d+),-?\d+\s*$")
+    # Firmware 1.1-1.3: "# M seq=.. t=.. dist_mm=<mm> aux=.. func=.. enc=<count>"
     sample_pattern = re.compile(r"# M .*\bdist_mm=(\d+)\b.*\benc=(-?\d+)")
     legacy_pattern = re.compile(r"([\d.]+)\s+Enc:\s+(-?\d+)")
     distance_pattern = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
@@ -52,6 +55,12 @@ def read_measurements(file_path):
 
     with open(file_path, "r") as f:
         for line_number, line in enumerate(f):
+            s_match = s_line_pattern.search(line)
+            if s_match:
+                # Angle from enc_after (the end of the measurement window).
+                legacy_measurements.append((int(s_match.group(3)) / 1000.0, int(s_match.group(2))))
+                continue
+
             sample_match = sample_pattern.search(line)
             if sample_match:
                 legacy_measurements.append(

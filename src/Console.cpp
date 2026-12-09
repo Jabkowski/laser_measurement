@@ -4,6 +4,39 @@
 
 #include "App.h"
 #include "PocScan.h"
+#include "SampleFormat.h"
+
+static const char* headerMode_ = nullptr;  // mode of the last #H line
+
+void printHeader(const char* mode, int32_t stepUsteps, int32_t settleMs, int32_t repeats) {
+    char buf[128];
+    const sample::Header h{FW_VERSION, mode, stepUsteps, settleMs, repeats};
+    if (sample::formatHeader(buf, sizeof buf, h) == 0) {
+        Serial.println("# header too long");
+        return;
+    }
+    Serial.println(buf);
+    Serial.println(sample::COLUMNS_LINE);
+    headerMode_ = mode;
+}
+
+void ensureHeader(const char* mode) {
+    if (headerMode_ == nullptr || strcmp(headerMode_, mode) != 0) printHeader(mode, -1, -1, -1);
+}
+
+bool checkEncoderFilter(uint32_t ticMaxSpeed, bool printOk) {
+    // Tic speed unit: microsteps per 10000 s.
+    const uint32_t ticMax = ticMaxSpeed / 10000;
+    const bool ok = ticMaxSpeed <= uint64_t(encMaxUstepsPerSec()) * 10000;
+    if (!ok) {
+        Serial.printf("# WARNING encoder filter too long for Tic max_speed %lu ustep/s (filter limit %lu ustep/s)\n",
+                      static_cast<unsigned long>(ticMax), static_cast<unsigned long>(encMaxUstepsPerSec()));
+    } else if (printOk) {
+        Serial.printf("# encoder filter ok for Tic max_speed %lu ustep/s (limit %lu)\n",
+                      static_cast<unsigned long>(ticMax), static_cast<unsigned long>(encMaxUstepsPerSec()));
+    }
+    return ok;
+}
 
 void printLaserBusy() { Serial.printf("# laser busy (%s)\n", laser.busyReason()); }
 
@@ -65,8 +98,11 @@ void printHelp() {
 static void handleLetterCommand(char c) {
     bool ok = true;
     switch (toupper(static_cast<unsigned char>(c))) {
-        case 'Q': ok = laser.requestSingle(); break;
-        case 'P': ok = laser.requestSingleLegacy(); break;
+        case 'Q':
+        case 'P':
+            ensureHeader("single");
+            ok = toupper(static_cast<unsigned char>(c)) == 'Q' ? laser.requestSingle() : laser.requestSingleLegacy();
+            break;
         case 'C': pocscan::start(); break;
         case 'X':
         case 'S':
@@ -121,6 +157,9 @@ static void printMotorStatus() {
                   static_cast<unsigned long>(s.maxAccel / 100), static_cast<unsigned long>(s.maxAccel % 100),
                   static_cast<unsigned long>(s.maxDecel / 100), static_cast<unsigned long>(s.maxDecel % 100),
                   s.vinMv, s.currentLimitMa);
+    Serial.printf("# encoder filter=%u cycles (%lu ns)\n", static_cast<unsigned>(ENC_FILTER_APB_CYCLES),
+                  static_cast<unsigned long>(encFilterNs()));
+    checkEncoderFilter(s.maxSpeed, true);
 }
 
 

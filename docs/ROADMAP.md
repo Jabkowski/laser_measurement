@@ -33,14 +33,18 @@ Goal: every sample is a provable `(encoder count, distance)` pair, taken while t
   - Keep the motor energized for the whole scan. Energize and de-energize only through explicit commands.
   - Take the limits from config. At 1/8 microstepping, one revolution is 1600 µsteps.
   - Tic command timeout must be disabled in the Tic settings (deliberate choice). Found enabled (~2 s) on the prototype on 2026-12-08: the Tic de-energized the motor about 2 s after every command (errors 0x00C0). The firmware now reads this setting at boot and refuses moves if it is not 0 (`ms` shows `cmd_timeout`). It also sends "Reset command timeout" at boot and on `de`, to clear the CommandTimeout bit latched at Tic startup.
-- [ ] **1.3 Encoder.** Enable the glitch filter (`encoder.setFilter(...)`). Read the count exactly at sample events. Add a command to zero it (zeroing is manual until the home switch exists).
+- [x] **1.3 Encoder.** Enable the glitch filter (`encoder.setFilter(...)`). Read the count exactly at sample events. Add a command to zero it (zeroing is manual until the home switch exists). Verified on the prototype 2026-12-09: `enc_before == enc_after` at standstill, a 1600 µstep round trip returns within 1–2 counts (no lost edges), measurement window 302–383 ms.
+  Findings for 1.5 / E1: the count can still change by 1 count during a measurement taken 1.3 s after "move done" (settling, or the shaft resting on an encoder edge); the before/after check catches it. One revolution (1600 µsteps, ends approached from opposite directions) gave 3983 counts instead of 4000; the likely cause is direction hysteresis and the cable load, so E1 must approach both ends from the same direction.
   - [x] Zero: the `zero` command and a manual push button on GPIO32 (prototype, added 2026-12-07) both zero the encoder and the Tic position together, at standstill. The button is debounced in software (`lib/Debounce`, unit-tested).
-  - [ ] Glitch filter, and reading the count at sample events.
-- [ ] **1.4 Machine-readable output.** One line per sample, for example:
+  - [x] Glitch filter: `ENC_FILTER_APB_CYCLES = 1023` (12.79 µs, the PCNT maximum), set explicitly instead of the library's undocumented default of 250. It is derived from the HEDM-5500 datasheet (AV02-1046EN: minimum state width 90 − ΔS max 45 = 45 °e) and passes real edges up to 15640 µstep/s. The boot output and `ms` warn if the Tic max_speed exceeds that. Values: [vendor/hedm5500/README.md](vendor/hedm5500/README.md).
+  - [x] Count at sample events: `LaserM01` reads the encoder through a stamp hook at both edges of the measurement window. `enc_before` is taken right before the measurement command goes to the UART; `enc_after` when the result frame completes. In continuous mode frames have no request, so a window runs from the previous frame (or the start command) to this frame.
+- [x] **1.4 Machine-readable output.** Format in `lib/SampleFormat` (unit-tested). One line per sample:
   ```
-  S,<seq>,<t_ms>,<enc_before>,<enc_after>,<tic_pos>,<dist_mm>,<quality>
+  S,<seq>,<t_req_ms>,<t_rx_ms>,<enc_before>,<enc_after>,<tic_pos>,<dist_mm>,<quality>
   ```
-  A `#` header holds the scan parameters (mode, step, settle time, repeats, firmware version). All debug or log lines start with `#`, so parsers skip them.
+  `t_req_ms` was added (2026-12-08) so the measurement duration and midpoint can be computed (E3, phase 4 variant C). `quality` = signal strength from bytes 10–11, −1 if not valid BCD. `tic_pos` = the last Tic position read, at the time the line is printed.
+  Header: `#H,fw=<git describe>,mode=<mode>,step=<n>,settle_ms=<n>,repeats=<n>` (`-` = not used), followed by `#C,<column names>`. It is printed at boot (`mode=idle`), before the first `Q`/`P` (`mode=single`), and on `C` (`mode=poc_cont`, `step=1`). The firmware version comes from `tools/pio_git_version.py`.
+  All other lines start with `#`. The monitor's `time` filter puts a timestamp before every logged line, so parsers must accept an optional time prefix before `S,`/`#`.
 - [ ] **1.5 Stop-and-measure scan mode** (the calibration baseline). For each position:
   1. Move N µsteps.
   2. Wait for the move to finish.

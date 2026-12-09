@@ -67,6 +67,7 @@ void LaserM01::poll(uint32_t nowMs) {
                 if (autoRestart_) {
                     uint8_t f[MAX_FRAME];
                     const uint16_t zero = 0;
+                    markWindowStart(nowMs);
                     send(f, buildWrite(LASER_ADDR, FUNC_MEAS_CONT, &zero, 1, f));
                     lastContFrameMs_ = nowMs;
                     pushEvent(LaserEvent::CONT_RESTARTED);
@@ -119,6 +120,13 @@ void LaserM01::handleFrame(const Frame& f) {
     }
 
     if (isMeasurementFrame(f)) {
+        // Window end: read first, before any decoding or bookkeeping.
+        const int32_t stampAfter = stamp();
+        const int32_t stampBefore = winStartStamp_;
+        const uint32_t tReqMs = winStartMs_;
+        // In continuous mode this frame also starts the next window.
+        winStartStamp_ = stampAfter;
+        winStartMs_ = nowMs_;
         Measurement m;
         if (!decodeMeasurement(f, m)) {
             pushEvent(LaserEvent::BAD_FRAME);
@@ -142,7 +150,10 @@ void LaserM01::handleFrame(const Frame& f) {
         }
         LaserMeasurement& out = meas_[(measHead_ + measCount_) % MEAS_QUEUE];
         out.seq = seq_++;
+        out.tReqMs = tReqMs;
         out.tRxMs = nowMs_;
+        out.stampBefore = stampBefore;
+        out.stampAfter = stampAfter;
         out.distMm = m.distMm;
         out.signal = m.signal;
         out.func = m.func;
@@ -200,7 +211,9 @@ bool LaserM01::sendRead(uint16_t func, uint32_t timeoutMs) {
 bool LaserM01::sendWrite(uint16_t func, uint16_t value, uint32_t timeoutMs) {
     if (state_ != State::IDLE) return false;
     uint8_t f[MAX_FRAME];
-    send(f, buildWrite(LASER_ADDR, func, &value, 1, f));
+    const size_t len = buildWrite(LASER_ADDR, func, &value, 1, f);
+    if (isMeasurementFunc(func)) markWindowStart(millis());  // right before the UART write
+    send(f, len);
     expect(func, timeoutMs);
     return true;
 }
@@ -217,7 +230,9 @@ bool LaserM01::startContinuous() {
     if (state_ != State::IDLE) return false;
     uint8_t f[MAX_FRAME];
     const uint16_t zero = 0;
-    send(f, buildWrite(LASER_ADDR, FUNC_MEAS_CONT, &zero, 1, f));
+    const size_t len = buildWrite(LASER_ADDR, FUNC_MEAS_CONT, &zero, 1, f);
+    markWindowStart(millis());
+    send(f, len);
     state_ = State::CONTINUOUS;
     lastContFrameMs_ = millis();
     return true;

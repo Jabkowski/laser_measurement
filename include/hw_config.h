@@ -85,5 +85,23 @@ static constexpr int32_t MOTOR_LIMIT_MAX =  850;
 // Center). The firmware therefore sends no keep-alive commands, and the motor
 // keeps holding its position if the ESP32 resets or stops talking.
 
-// Encoder counts per revolution (full quadrature) are NOT defined here yet:
-// the value must come from measurement (docs/CALIBRATION_PROCEDURE.md, E1).
+// --- Encoder HEDM-5500 B (datasheet: docs/vendor/hedm5500/README.md) ---
+// Nominal code wheel resolution, option B. The counts/rev actually used for
+// angles must still come from measurement (docs/CALIBRATION_PROCEDURE.md, E1).
+static constexpr int32_t ENC_CPR = 1000;
+// Shortest legitimate logic state: 90 deg_e - Delta_S max (45 deg_e, HEDM-5500
+// two-channel, AV02-1046EN "Encoding Characteristics").
+static constexpr int32_t ENC_MIN_STATE_DEG_E = 90 - 45;
+
+// PCNT glitch filter, in APB clock cycles (ESP32: 80 MHz, max 1023 = 12.79 us).
+// Pulses shorter than this are ignored, and every edge is delayed by it.
+// Requirement: the filter must be shorter than the shortest legitimate state
+// at the highest shaft speed:
+//   t_filter < (ENC_MIN_STATE_DEG_E / 360) / (ENC_CPR * rev_per_s)
+//   => rev_per_s_max = 45/360 / (1000 * 12.79 us) = 9.78 rev/s
+//                    = 15640 ustep/s at MOTOR_USTEPS_PER_REV = 1600.
+// The scanner moves far slower, so the longest possible filter is used: it
+// rejects the most noise on the 5 V lines through resistor dividers.
+// The firmware computes the limit from these constants and warns at boot if the
+// Tic max_speed setting exceeds it (see encMaxUstepsPerSec() in src/App.h).
+static constexpr uint16_t ENC_FILTER_APB_CYCLES = 1023;

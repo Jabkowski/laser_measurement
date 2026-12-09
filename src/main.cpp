@@ -11,6 +11,7 @@
 #include "App.h"
 #include "Console.h"
 #include "PocScan.h"
+#include "SampleFormat.h"
 #include "hw_config.h"
 
 HardwareSerial LZR(2);
@@ -78,13 +79,18 @@ static void printReply(uint16_t func) {
 static void handleLaserOutputs() {
     LaserMeasurement m;
     while (laser.takeMeasurement(m)) {
-        const long enc = encCount();
-        // Temporary format until roadmap 1.4 defines the sample line.
-        // sig=-1 means bytes 10-11 were not valid BCD.
-        Serial.printf("# M seq=%lu t=%lu dist_mm=%lu sig=%d func=0x%04X enc=%ld\n",
-                      static_cast<unsigned long>(m.seq), static_cast<unsigned long>(m.tRxMs),
-                      static_cast<unsigned long>(m.distMm),
-                      m.signal == m01::SIGNAL_INVALID ? -1 : static_cast<int>(m.signal), m.func, enc);
+        // The encoder counts were stamped by the driver at the window edges.
+        const sample::Sample s{m.seq,
+                               m.tReqMs,
+                               m.tRxMs,
+                               m.stampBefore,
+                               m.stampAfter,
+                               motor.position(),
+                               m.distMm,
+                               m.signal == m01::SIGNAL_INVALID ? sample::QUALITY_INVALID
+                                                               : static_cast<int32_t>(m.signal)};
+        char buf[112];
+        if (sample::formatSample(buf, sizeof buf, s) > 0) Serial.println(buf);
         pocscan::onLaserFrame();
     }
 
@@ -146,15 +152,27 @@ void setup() {
     pinMode(PIN_ENC_A, INPUT);
     pinMode(PIN_ENC_B, INPUT);
     encoder.attachFullQuad(PIN_ENC_A, PIN_ENC_B);
+    // Replaces the library's default filter (250 cycles); value derived in hw_config.h.
+    encoder.setFilter(ENC_FILTER_APB_CYCLES);
     encoder.setCount(0);
+    // The driver reads the count at the edges of every measurement window.
+    laser.setStampSource([]() { return static_cast<int32_t>(encoder.getCount()); });
+
+    Serial.printf("# fw %s\n", FW_VERSION);
+    Serial.printf("# encoder filter=%u cycles (%lu ns), max shaft speed %lu ustep/s\n",
+                  static_cast<unsigned>(ENC_FILTER_APB_CYCLES), static_cast<unsigned long>(encFilterNs()),
+                  static_cast<unsigned long>(encMaxUstepsPerSec()));
 
     motor.begin(Serial);
+    uint32_t ticMaxSpeed = 0;
+    if (motor.readMaxSpeed(ticMaxSpeed)) checkEncoderFilter(ticMaxSpeed, false);
 
     homeSwitch.begin();
     if (homeSwitch.pressed()) Serial.println("# home switch pressed at boot");
 
     Serial.println("\n# M01 ready");
     printHelp();
+    printHeader("idle", -1, -1, -1);
     loopPrevUs = micros();
 }
 

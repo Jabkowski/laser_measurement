@@ -18,6 +18,7 @@ void start() {
         printLaserBusy();
         return;
     }
+    printHeader("poc_cont", 1, -1, -1);  // one microstep per frame, no settle, no repeats
     Serial.println("# continuous mode started");
     const Motor::Result r = motor.energize();
     if (r != Motor::Result::OK) {

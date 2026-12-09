@@ -269,6 +269,12 @@ bool Motor::readStatus(Status& s) {
     return true;
 }
 
+bool Motor::readMaxSpeed(uint32_t& out) {
+    if (state_ == State::ABSENT) return false;
+    out = tic_.getMaxSpeed();
+    return tic_.getLastError() == 0;
+}
+
 void Motor::pushEvent(MotorEvent e) {
     if (evCount_ == EVENT_QUEUE) return;  // caller is not draining; drop newest
     events_[(evHead_ + evCount_) % EVENT_QUEUE] = e;
