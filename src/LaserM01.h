@@ -6,6 +6,13 @@
 //
 // Timing note: t_rx_ms is the millis() of the poll() pass that saw the last
 // byte of a frame, so its resolution is the loop() period.
+//
+// Stamps (roadmap 1.3): an optional stamp source (the encoder count) is read at
+// the two edges of every measurement window, inside the driver:
+//   before: right before a measurement command is written to the UART, or, in
+//           continuous mode, when the previous result frame completed (frames
+//           there have no request of their own);
+//   after:  when the result frame completes, before anything else is done.
 #pragma once
 
 #include <Arduino.h>
@@ -15,7 +22,10 @@
 
 struct LaserMeasurement {
     uint32_t seq;      // increments for every decoded measurement since boot
+    uint32_t tReqMs;   // millis() at the start of the measurement window (see stamps above)
     uint32_t tRxMs;    // millis() when the frame was completed
+    int32_t stampBefore;  // stamp source at tReqMs (0 without a stamp source)
+    int32_t stampAfter;   // stamp source at tRxMs
     uint32_t distMm;
     uint16_t signal;   // bytes 10-11, BCD-decoded signal strength; m01::SIGNAL_INVALID if not BCD
     uint16_t func;     // code of the last command the module received (not the frame type)
@@ -45,6 +55,8 @@ enum class StopMethod : uint8_t {
 
 class LaserM01 {
 public:
+    using StampFn = int32_t (*)();
+
     enum class State : uint8_t { IDLE, WAIT_REPLY, CONTINUOUS, STOPPING, RESET_LOW, RESET_BOOT };
 
     void begin(HardwareSerial& uart, Print& log);
@@ -72,6 +84,9 @@ public:
 
     // Power-cycles the module through ENA (prototype only). Always accepted.
     bool reset();
+
+    // Function read at the edges of each measurement window (the encoder count).
+    void setStampSource(StampFn f) { stampFn_ = f; }
 
     void setAutoRestartContinuous(bool on) { autoRestart_ = on; }
     void setHexDump(bool on) { hexDump_ = on; }
@@ -120,6 +135,11 @@ private:
     void handleFrame(const m01::Frame& f);
     void dump(const char* tag, uint32_t tMs, const uint8_t* bytes, size_t len);
     void pushEvent(LaserEvent e);
+    int32_t stamp() const { return stampFn_ ? stampFn_() : 0; }
+    void markWindowStart(uint32_t tMs) {
+        winStartStamp_ = stamp();
+        winStartMs_ = tMs;
+    }
 
     HardwareSerial* uart_ = nullptr;
     Print* log_ = nullptr;
@@ -143,6 +163,9 @@ private:
     bool autoRestart_ = false;
     bool hexDump_ = false;
     uint32_t seq_ = 0;
+    StampFn stampFn_ = nullptr;
+    int32_t winStartStamp_ = 0;   // stamp at the start of the current measurement window
+    uint32_t winStartMs_ = 0;
 
     static constexpr size_t MEAS_QUEUE = 8;
     LaserMeasurement meas_[MEAS_QUEUE] = {};

@@ -13,6 +13,7 @@ pip install -r tools/requirements.txt
 |---|---|
 | `plot_results.py` | Monitor log (`logs/*.log`) → PLY point cloud |
 | `ply2dxf.py` | PLY point cloud → 2D DXF (R12) for Siemens NX |
+| `pio_git_version.py` | PlatformIO pre-build script: defines `FW_VERSION` from `git describe` (not run by hand) |
 
 ## plot_results.py
 
@@ -21,6 +22,8 @@ python3 tools/plot_results.py logs/<file>.log --angular-offset <deg>
 ```
 
 Pairs distance lines with encoder counts from the log, converts them to points in the XZ plane (mm), and writes `<log name>.ply` to the current directory.
+
+It reads the `S,` sample lines (roadmap 1.4, angle from `enc_after`) and the older formats. It will be replaced by `parse_log.py` (roadmap 2.1).
 
 Known limitation: the angle uses 4096 counts/rev with an empirical 3.45 % correction. This will be replaced by the calibrated value (see `docs/CALIBRATION_PROCEDURE.md`, E1).
 

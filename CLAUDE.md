@@ -19,7 +19,7 @@ Treat the existing code (`src/`, `plot_results.py`) as reference for how the har
 - **MCU:** ESP32 DevKit V1. PlatformIO board `esp32doit-devkit-v1`, Arduino framework.
 - **Motor:** Joy-IT NEMA08-05HS stepper, direct drive (no gearing). 1/8 microstepping, so one revolution is 1600 µsteps. Finer modes make the motor skip microsteps.
 - **Motor driver:** Pololu Tic T825, controlled over I2C (default address `0x0F`). Library: `pololu/Tic`. The command timeout is disabled in the Tic settings, on purpose.
-- **Encoder:** Broadcom HEDM-5500 B13, on the same shaft as the motor. It is powered from 5 V, and its outputs go through resistor dividers to 3.3 V. Read in full-quadrature mode with `madhephaestus/ESP32Encoder`. Counts/rev must be confirmed by measurement (option "B" is expected to be 1000 CPR, which gives 4000 counts/rev). There is no index pulse. The angle zero is set manually with the zero button (GPIO32) or the `zero` command, which zero the encoder count and the Tic position together.
+- **Encoder:** Broadcom HEDM-5500 B13, on the same shaft as the motor. It is powered from 5 V, and its outputs go through resistor dividers to 3.3 V. Read in full-quadrature mode with `madhephaestus/ESP32Encoder`, with the PCNT glitch filter at its maximum (1023 APB cycles, derived from the datasheet in `hw_config.h`). Counts/rev must be confirmed by measurement (option "B" is 1000 CPR per the datasheet, which gives 4000 counts/rev). Datasheet summary: `docs/vendor/hedm5500/`. There is no index pulse. The angle zero is set manually with the zero button (GPIO32) or the `zero` command, which zero the encoder count and the Tic position together.
 - **Laser rangefinder:** M01, **5 m variant**, UART at 9600 8N1. Datasheet: ±2 mm, 0.3–4 s per single measurement. In continuous mode, frames arrive about every 335 ms, and the module stops continuous mode on its own after a while. Binary protocol: frames start with `0xAA`, the checksum is the sum of bytes `[1..n-2]`, and the distance is BCD in mm. Vendor docs (images, incomplete) and a summary are in `docs/vendor/m01/`.
 - **Mechanics:** the laser cable runs through the motor shaft and the encoder, with a cable loop at the back that allows one free 360° turn. Do not rotate more than about one turn in one direction. The firmware enforces soft limits of ±850 µsteps around position 0 (`MOTOR_LIMIT_MIN/MAX` in `hw_config.h`), so position 0 must be set with the cable in its neutral position.
 
@@ -89,6 +89,8 @@ pio device monitor       # serial monitor (logs saved to logs/)
 python3 tools/plot_results.py logs/<file>.log --angular-offset <deg>   # log → .ply
 python3 tools/ply2dxf.py <file>.ply                                    # .ply → .dxf (Siemens NX)
 ```
+
+Serial output: samples are `S,<seq>,<t_req_ms>,<t_rx_ms>,<enc_before>,<enc_after>,<tic_pos>,<dist_mm>,<quality>` lines (format in `lib/SampleFormat`), and a `#H,...` scan header plus a `#C,...` column line describe them. Every other line starts with `#`.
 
 Serial commands are lines (press Enter); `?` prints the full list. A single letter is a laser/test command (`Q` single shot, `C`/`X` continuous, `T`/`V`/`E` status, `H` hex dump, `M` max loop period).
 Motor commands are words: `en`/`de` energize/de-energize (the only way the motor powers down), `mv <n>` move by n µsteps, `mt <pos>` move to position, `stop`, `zero` (encoder count and Tic position = 0, refused while moving; a click on the zero button does the same), `ms` status (also shows the button state).

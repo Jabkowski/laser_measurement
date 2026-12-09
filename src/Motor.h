@@ -72,6 +72,9 @@ public:
     bool takeEvent(MotorEvent& out);
     // Reads a full status snapshot from the Tic (several I2C reads; for user commands).
     bool readStatus(Status& out);
+    // Reads only the Tic max speed setting (microsteps per 10000 s), without
+    // touching the latched error flags that readStatus() clears.
+    bool readMaxSpeed(uint32_t& out);
 
     State state() const { return state_; }
     int32_t position() const { return pos_; }       // last position read from the Tic
